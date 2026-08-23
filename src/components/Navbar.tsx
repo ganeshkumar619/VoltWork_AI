@@ -1,0 +1,209 @@
+import React, { useState } from 'react';
+import { Zap, Globe, LogOut, User as UserIcon, Menu, X, Shield, Wrench } from 'lucide-react';
+import { useAuth } from '../lib/auth.tsx';
+import { useI18n } from '../lib/i18n.tsx';
+import { NotificationCenter } from './NotificationCenter.tsx';
+
+interface NavbarProps {
+  currentTab?: string;
+  onSelectTab?: (tab: string) => void;
+  onOpenMobileMenu?: () => void;
+  onSelectJob?: (jobId: string) => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({
+  currentTab = 'overview',
+  onSelectTab,
+  onOpenMobileMenu,
+  onSelectJob,
+}) => {
+  const { user, logout, isAuthenticated, role } = useAuth();
+  const { language, setLanguage, t } = useI18n();
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+
+  // Role-specific primary navigation links
+  const navLinks = !isAuthenticated
+    ? [
+        { id: 'features', label: 'PLATFORM' },
+        { id: 'workflow', label: 'WORKFLOW' },
+        { id: 'roles', label: 'ACCESS' },
+        { id: 'pricing', label: 'COVERAGE' },
+      ]
+    : role === 'admin'
+    ? [
+        { id: 'overview', label: 'DASHBOARD' },
+        { id: 'jobs', label: 'SERVICE JOBS' },
+        { id: 'workers', label: 'WORKFORCE' },
+        { id: 'billing', label: 'BILLING' },
+        { id: 'salaries', label: 'SALARIES' },
+        { id: 'analytics', label: 'ANALYTICS' },
+      ]
+    : role === 'worker'
+    ? [
+        { id: 'dashboard', label: 'ASSIGNED JOBS' },
+        { id: 'attendance', label: 'ATTENDANCE' },
+        { id: 'salary', label: 'MY PAY' },
+        { id: 'profile', label: 'PROFILE' },
+      ]
+    : [
+        { id: 'my_jobs', label: 'MY REQUESTS' },
+        { id: 'new_request', label: 'BOOK SERVICE' },
+        { id: 'history', label: 'HISTORY' },
+        { id: 'profile', label: 'ACCOUNT' },
+      ];
+
+  const getInitials = (name?: string) => {
+    if (!name) return 'VW';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  return (
+    <header className="sticky top-0 z-40 w-full h-16 bg-white/5 backdrop-blur-md border-b border-white/10 px-4 sm:px-6 flex items-center justify-between transition-all">
+      {/* ZONE 1: BRAND TITLE */}
+      <div className="flex items-center gap-3">
+        {isAuthenticated && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-white"
+            aria-label="Toggle Navigation"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
+
+        <button
+          onClick={() =>
+            onSelectTab &&
+            onSelectTab(
+              isAuthenticated ? (role === 'admin' ? 'overview' : role === 'worker' ? 'dashboard' : 'my_jobs') : 'landing'
+            )
+          }
+          className="flex items-center gap-3 group text-left focus:outline-none"
+        >
+          <div className="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-lg flex items-center justify-center shadow-[0_0_15px_rgba(34,211,238,0.5)] group-hover:scale-105 transition-transform duration-200">
+            <Zap className="w-5 h-5 text-white fill-white" />
+          </div>
+          <span className="text-xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-400 whitespace-nowrap">
+            VOLTWORK AI
+          </span>
+        </button>
+      </div>
+
+      {/* ZONE 2: NAV LINKS (Centered High-Tech Tabs with Cyan Highlight) */}
+      <nav className="hidden md:flex items-center gap-6 text-sm font-medium h-16">
+        {navLinks.slice(0, 6).map((link) => {
+          const isActive = currentTab === link.id;
+          return (
+            <button
+              key={link.id}
+              onClick={() => onSelectTab && onSelectTab(link.id)}
+              className={`h-full flex items-center transition-colors text-xs font-bold tracking-wider cursor-pointer uppercase ${
+                isActive
+                  ? 'text-cyan-400 border-b-2 border-cyan-400 shadow-[0_4px_12px_rgba(34,211,238,0.2)]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              {link.label}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ZONE 3: PRIMARY ACTIONS & PROFILE */}
+      <div className="flex items-center gap-3 sm:gap-4">
+        {/* Bilingual Language Switcher */}
+        <button
+          onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')}
+          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition"
+          title="Switch Language / மொழி மாற்றுக"
+        >
+          <Globe className="w-3.5 h-3.5 text-cyan-400" />
+          <span className="font-mono text-[11px]">{language === 'en' ? 'தமிழ்' : 'ENGLISH'}</span>
+        </button>
+
+        {isAuthenticated ? (
+          <>
+            {/* Notification Center */}
+            <NotificationCenter onSelectJob={onSelectJob} />
+
+            {/* Profile Dropdown & Badge */}
+            <div className="relative flex items-center gap-3">
+              <div className="hidden lg:flex flex-col items-end text-right">
+                <span className="text-[10px] font-bold text-cyan-400 uppercase tracking-widest">
+                  {role === 'admin' ? 'Admin Console' : role === 'worker' ? 'Technician Hub' : 'Customer Account'}
+                </span>
+                <span className="text-xs text-slate-300 font-medium max-w-[120px] truncate">{user?.name}</span>
+              </div>
+
+              <div className="relative">
+                <button
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  className="w-10 h-10 rounded-full border-2 border-cyan-500/40 overflow-hidden bg-slate-800 flex items-center justify-center text-xs font-bold text-cyan-300 shadow-[0_0_10px_rgba(34,211,238,0.3)] hover:border-cyan-400 transition"
+                  aria-label="User menu"
+                >
+                  {getInitials(user?.name)}
+                </button>
+
+                {profileDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-[#0b1120]/95 border border-white/10 backdrop-blur-xl shadow-2xl p-2 z-50 text-slate-200">
+                    <div className="px-3 py-2 border-b border-white/10">
+                      <p className="text-xs font-bold text-white truncate">{user?.name}</p>
+                      <p className="text-[11px] text-slate-400 truncate">{user?.email}</p>
+                      <span className="inline-block mt-1 px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] uppercase font-bold tracking-wider">
+                        {role?.toUpperCase()}
+                      </span>
+                    </div>
+
+                    <div className="py-1">
+                      <button
+                        onClick={() => {
+                          setProfileDropdownOpen(false);
+                          onSelectTab &&
+                            onSelectTab(role === 'admin' ? 'overview' : role === 'worker' ? 'dashboard' : 'my_jobs');
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-white/10 text-slate-300 hover:text-white transition flex items-center gap-2"
+                      >
+                        <UserIcon className="w-3.5 h-3.5 text-cyan-400" />
+                        Dashboard
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setProfileDropdownOpen(false);
+                          logout();
+                          if (onSelectTab) onSelectTab('landing');
+                        }}
+                        className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 transition flex items-center gap-2"
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        {t('logout', 'Sign Out')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onSelectTab && onSelectTab('login')}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-white/5 transition"
+            >
+              {t('login', 'Login')}
+            </button>
+            <button
+              onClick={() => onSelectTab && onSelectTab('register')}
+              className="px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black shadow-[0_0_12px_rgba(34,211,238,0.4)] transition whitespace-nowrap uppercase tracking-tight"
+            >
+              {t('sign_up', 'Sign Up')}
+            </button>
+          </div>
+        )}
+      </div>
+    </header>
+  );
+};
