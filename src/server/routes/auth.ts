@@ -110,7 +110,7 @@ authRouter.post('/register', (req, res) => {
 // POST /api/auth/login
 authRouter.post('/login', (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, expectedRole } = req.body;
 
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
@@ -128,8 +128,27 @@ authRouter.post('/login', (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    if (user.status === 'inactive') {
+    if (user.status === 'inactive' || user.status === 'deleted' || user.status === 'DELETED') {
       return res.status(403).json({ error: 'Account is deactivated. Contact Admin.' });
+    }
+
+    // Role-specific enforcement
+    if (expectedRole && user.role !== expectedRole) {
+      if (expectedRole === 'admin') {
+        return res.status(403).json({
+          error: 'Access Denied: This account is not registered as an Administrator. Please use the Customer or Worker login portal.',
+        });
+      }
+      if (expectedRole === 'worker') {
+        return res.status(403).json({
+          error: 'Access Denied: This account is not registered as a Field Electrician. Electricians must be onboarded by Admin.',
+        });
+      }
+      if (expectedRole === 'customer') {
+        return res.status(403).json({
+          error: `Access Denied: This account is registered as ${user.role.toUpperCase()}. Please sign in via the ${user.role} login portal.`,
+        });
+      }
     }
 
     const token = generateToken(user);
@@ -212,7 +231,7 @@ authRouter.put('/profile', authMiddleware, (req: any, res) => {
 // POST /api/auth/google (Google OAuth / Identity Sign-In & Secure Provisioning)
 authRouter.post('/google', async (req, res) => {
   try {
-    const { email, name, avatarUrl, googleId } = req.body;
+    const { email, name, avatarUrl, googleId, expectedRole } = req.body;
 
     if (!email) {
       return res.status(400).json({ error: 'Valid Google email is required' });
@@ -227,9 +246,36 @@ authRouter.post('/google', async (req, res) => {
     let workerProfile = null;
     const now = new Date().toISOString();
 
+    // 1. If Admin Login requested:
+    if (expectedRole === 'admin') {
+      if (!user || user.role !== 'admin') {
+        return res.status(403).json({
+          error: 'Not an Admin account. This Google account is not authorized with Administrator privileges. Please contact master admin.',
+        });
+      }
+    }
+
+    // 2. If Worker Login requested:
+    if (expectedRole === 'worker') {
+      if (!user || user.role !== 'worker') {
+        return res.status(403).json({
+          error: 'Not a Worker account. Field electricians must be onboarded and invited by Admin before accessing this portal.',
+        });
+      }
+    }
+
+    // 3. If Customer Login requested:
+    if (expectedRole === 'customer') {
+      if (user && user.role !== 'customer') {
+        return res.status(403).json({
+          error: `This Google account is registered as ${user.role.toUpperCase()}. Please sign in via the ${user.role} login portal.`,
+        });
+      }
+    }
+
     if (user) {
       // Existing user login via Google
-      if (user.status === 'inactive') {
+      if (user.status === 'inactive' || user.status === 'deleted' || user.status === 'DELETED') {
         return res.status(403).json({ error: 'Account is deactivated. Please contact Admin.' });
       }
 
@@ -249,9 +295,21 @@ authRouter.post('/google', async (req, res) => {
         userName: user.name,
         role: user.role,
         action: 'GOOGLE_OAUTH_LOGIN',
-        details: `User signed in with Google (${cleanEmail})`,
+        details: `User signed in with Google (${cleanEmail}) via ${expectedRole || user.role} portal`,
       });
     } else {
+      // If expectedRole is admin or worker, do not auto-create
+      if (expectedRole === 'admin') {
+        return res.status(403).json({
+          error: 'Not an Admin account. Administrator accounts cannot be created via Google Sign-In.',
+        });
+      }
+      if (expectedRole === 'worker') {
+        return res.status(403).json({
+          error: 'Not a Worker account. Electrician accounts must be created by Admin.',
+        });
+      }
+
       // Automatically register new customer account securely
       const userId = `usr-google-${Date.now()}`;
       const customerId = `cust-${Date.now()}`;

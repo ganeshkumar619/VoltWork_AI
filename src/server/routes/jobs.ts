@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db.ts';
 import { authMiddleware, requireRole } from './auth.ts';
+import { ruleBasedAnalyzer } from './ai.ts';
 import type { Job, JobMaterial, JobStatus, JobStatusHistoryItem, Invoice } from '../../types/index.ts';
 
 export const jobRouter = Router();
@@ -8,21 +9,22 @@ export const jobRouter = Router();
 // GET /api/jobs (Role-filtered)
 jobRouter.get('/', authMiddleware, (req: any, res) => {
   const user = req.user;
+  const includeDeleted = req.query.includeDeleted === 'true' && user.role === 'admin';
   const allJobs = db.getJobs();
   const allMaterials = db.getJobMaterials();
 
   let filteredJobs: Job[] = [];
 
   if (user.role === 'admin') {
-    filteredJobs = allJobs;
+    filteredJobs = includeDeleted ? allJobs : allJobs.filter((j) => !j.isDeleted);
   } else if (user.role === 'customer') {
     const customer = db.getCustomers().find((c) => c.userId === user.id);
     if (!customer) return res.json([]);
-    filteredJobs = allJobs.filter((j) => j.customerId === customer.id);
+    filteredJobs = allJobs.filter((j) => j.customerId === customer.id && !j.isDeleted);
   } else if (user.role === 'worker') {
     const worker = db.getWorkers().find((w) => w.userId === user.id);
     if (!worker) return res.json([]);
-    filteredJobs = allJobs.filter((j) => j.assignedWorkerId === worker.id);
+    filteredJobs = allJobs.filter((j) => j.assignedWorkerId === worker.id && !j.isDeleted);
   }
 
   // Enrich with materials
@@ -35,6 +37,8 @@ jobRouter.get('/', authMiddleware, (req: any, res) => {
 
     return {
       ...j,
+      problemDescription: j.description,
+      location: j.address,
       materials,
       suggestedTotal: suggestedTotal > 0 ? suggestedTotal : undefined,
     };
@@ -75,8 +79,14 @@ jobRouter.get('/:id', authMiddleware, (req: any, res) => {
   const additional = job.workDetails?.additionalCharges || 0;
   const suggestedTotal = materialCost + labour + additional;
 
-  return res.json({
+  const jobPayload = {
     ...job,
+    problemDescription: job.description,
+    location: job.address,
+    workerNotes: job.workDetails?.workSummary || job.workDetails?.description,
+    labourCharge: job.workDetails?.labourCharge,
+    materialCost,
+    additionalCharges: job.workDetails?.additionalCharges,
     materials,
     statusHistory: history,
     invoice,
@@ -95,7 +105,21 @@ jobRouter.get('/:id', authMiddleware, (req: any, res) => {
           rating: assignedWorker.rating,
         }
       : null,
+  };
+
+  return res.json({
+    job: jobPayload,
+    ...jobPayload,
   });
+});
+
+// GET /api/jobs/:id/location-tracking
+jobRouter.get('/:id/location-tracking', authMiddleware, (req: any, res) => {
+  const job = db.getJobs().find((j) => j.id === req.params.id);
+  if (!job) return res.status(404).json({ error: 'Job not found' });
+
+  const history = db.getLocationTracking().filter((l) => l.jobId === job.id);
+  return res.json(history);
 });
 
 // POST /api/jobs (Create new job request)
@@ -104,20 +128,34 @@ jobRouter.post('/', authMiddleware, (req: any, res) => {
     const user = req.user;
     const {
       description,
+      problemDescription,
       category,
       priority,
       preferredDate,
+      preferredSchedule,
       address,
+      location,
       latitude,
       longitude,
       notes,
       problemPhotoUrl,
+      customerPhotos,
       aiAnalysis,
       customerId: specifiedCustomerId,
     } = req.body;
 
-    if (!description || !category) {
-      return res.status(400).json({ error: 'Description and category are required' });
+    const finalDescription = (description || problemDescription || '').trim();
+    const finalCategory = (category || '').trim();
+    const finalAddress = (address || location || '').trim();
+
+    if (!finalDescription || !finalCategory) {
+      const missingFields: string[] = [];
+      if (!finalDescription) missingFields.push('Problem Description');
+      if (!finalCategory) missingFields.push('Category');
+      return res.status(400).json({
+        error: `Description and Category are required. Missing: ${missingFields.join(', ')}`,
+        missingFields,
+      });
     }
 
     let customerId = '';
@@ -134,12 +172,16 @@ jobRouter.post('/', authMiddleware, (req: any, res) => {
           name: user.name,
           phone: user.phone,
           email: user.email,
-          address: address || '',
+          address: finalAddress || '',
           latitude: latitude ? Number(latitude) : undefined,
           longitude: longitude ? Number(longitude) : undefined,
           createdAt: new Date().toISOString(),
         };
         db.getCustomers().push(customer);
+      } else {
+        if (finalAddress) customer.address = finalAddress;
+        if (latitude) customer.latitude = Number(latitude);
+        if (longitude) customer.longitude = Number(longitude);
       }
       customerId = customer.id;
       customerName = customer.name;
@@ -168,15 +210,15 @@ jobRouter.post('/', authMiddleware, (req: any, res) => {
       customerName,
       customerPhone,
       customerEmail,
-      address: address || 'Location Provided via GPS',
-      latitude: latitude ? Number(latitude) : undefined,
-      longitude: longitude ? Number(longitude) : undefined,
-      description,
-      category,
+      address: finalAddress || 'Location Provided via GPS',
+      latitude: latitude ? Number(latitude) : 13.0827,
+      longitude: longitude ? Number(longitude) : 80.2707,
+      description: finalDescription,
+      category: finalCategory,
       priority: priority || 'medium',
       preferredDate: preferredDate || now.split('T')[0],
-      problemPhotoUrl: problemPhotoUrl || undefined,
-      aiAnalysis: aiAnalysis || undefined,
+      problemPhotoUrl: problemPhotoUrl || (Array.isArray(customerPhotos) && customerPhotos[0]) || undefined,
+      aiAnalysis: aiAnalysis || ruleBasedAnalyzer(finalDescription, finalCategory),
       status: 'REQUESTED',
       paymentStatus: 'pending',
       notes: notes || '',
@@ -207,15 +249,15 @@ jobRouter.post('/', authMiddleware, (req: any, res) => {
       role: user.role,
       action: 'JOB_CREATED',
       jobId,
-      details: `New electrical service requested: ${category} (${priority || 'medium'})`,
+      details: `New electrical service requested: ${finalCategory} (${priority || 'medium'})`,
     });
 
     db.addNotification({
       recipientRole: 'admin',
       title: 'New Service Request',
       titleTa: 'புதிய சேவை கோரிக்கை',
-      message: `${customerName} requested ${category} service (${jobId})`,
-      messageTa: `${customerName} ${category} சேவையைக் கோரியுள்ளார் (${jobId})`,
+      message: `${customerName} requested ${finalCategory} service (${jobId})`,
+      messageTa: `${customerName} ${finalCategory} சேவையைக் கோரியுள்ளார் (${jobId})`,
       jobId,
       type: 'job_created',
     });
@@ -298,8 +340,8 @@ jobRouter.post('/:id/assign', authMiddleware, requireRole('admin'), (req: any, r
   return res.json(job);
 });
 
-// POST /api/jobs/:id/worker-status (Worker updates status: ACCEPTED, ON_THE_WAY, REACHED, WORK_STARTED, REJECTED)
-jobRouter.post('/:id/worker-status', authMiddleware, requireRole('worker'), (req: any, res) => {
+// Worker status update handler function
+const handleWorkerStatusUpdate = (req: any, res: any) => {
   const user = req.user;
   const worker = db.getWorkers().find((w) => w.userId === user.id);
   if (!worker) return res.status(403).json({ error: 'Worker profile not found' });
@@ -358,6 +400,17 @@ jobRouter.post('/:id/worker-status', authMiddleware, requireRole('worker'), (req
     worker.currentLat = Number(latitude);
     worker.currentLng = Number(longitude);
     worker.locationUpdatedAt = new Date().toISOString();
+    worker.isLocationSharing = true;
+
+    // Record in LocationTracking table
+    db.addLocationTracking({
+      workerId: worker.id,
+      workerName: worker.name,
+      jobId: job.id,
+      latitude: Number(latitude),
+      longitude: Number(longitude),
+      status,
+    });
   }
 
   if (status === 'ON_THE_WAY') {
@@ -413,11 +466,14 @@ jobRouter.post('/:id/worker-status', authMiddleware, requireRole('worker'), (req
 
   db.save();
   return res.json(job);
-});
+};
 
-// POST /api/jobs/:id/worker-complete (Worker submits completed work details)
-// STRICT RULE: Worker CANNOT approve the bill or set final customer amount!
-jobRouter.post('/:id/worker-complete', authMiddleware, requireRole('worker'), (req: any, res) => {
+// POST /api/jobs/:id/worker-status & POST /api/jobs/:id/status
+jobRouter.post('/:id/worker-status', authMiddleware, requireRole('worker'), handleWorkerStatusUpdate);
+jobRouter.post('/:id/status', authMiddleware, requireRole('worker'), handleWorkerStatusUpdate);
+
+// Worker complete handler function
+const handleWorkerComplete = (req: any, res: any) => {
   const user = req.user;
   const worker = db.getWorkers().find((w) => w.userId === user.id);
   if (!worker) return res.status(403).json({ error: 'Worker profile not found' });
@@ -431,25 +487,29 @@ jobRouter.post('/:id/worker-complete', authMiddleware, requireRole('worker'), (r
 
   const {
     workSummary,
+    workerNotes,
     labourCharge,
     additionalCharges,
     additionalChargesReason,
     beforePhotos,
+    beforeRepairPhotos,
     afterPhotos,
-    materialsList, // array of { materialName, quantity, unitPrice }
+    afterRepairPhotos,
+    materialsList,
+    materials,
   } = req.body;
 
   const now = new Date().toISOString();
+  const rawMaterials = Array.isArray(materialsList) ? materialsList : Array.isArray(materials) ? materials : [];
 
   // Save materials
-  if (Array.isArray(materialsList)) {
-    // remove previous materials for this job if any re-submit
+  if (rawMaterials.length > 0) {
     const allMaterials = db.getJobMaterials();
     const otherMaterials = allMaterials.filter((m) => m.jobId !== job.id);
     db.getJobMaterials().length = 0;
     db.getJobMaterials().push(...otherMaterials);
 
-    materialsList.forEach((m: any) => {
+    rawMaterials.forEach((m: any) => {
       if (m.materialName && Number(m.quantity) > 0) {
         const item: JobMaterial = {
           id: `mat-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
@@ -466,14 +526,18 @@ jobRouter.post('/:id/worker-complete', authMiddleware, requireRole('worker'), (r
     });
   }
 
+  const summary = workSummary || workerNotes || 'Work completed as requested';
+  const beforeList = Array.isArray(beforePhotos) ? beforePhotos : Array.isArray(beforeRepairPhotos) ? beforeRepairPhotos : [];
+  const afterList = Array.isArray(afterPhotos) ? afterPhotos : Array.isArray(afterRepairPhotos) ? afterRepairPhotos : [];
+
   job.workDetails = {
-    description: workSummary || 'Work completed as requested',
-    workSummary: workSummary || '',
+    description: summary,
+    workSummary: summary,
     labourCharge: Number(labourCharge) || 0,
     additionalCharges: Number(additionalCharges) || 0,
     additionalChargesReason: additionalChargesReason || '',
-    beforePhotos: Array.isArray(beforePhotos) ? beforePhotos : [],
-    afterPhotos: Array.isArray(afterPhotos) ? afterPhotos : [],
+    beforePhotos: beforeList,
+    afterPhotos: afterList,
     submittedAt: now,
   };
 
@@ -521,27 +585,31 @@ jobRouter.post('/:id/worker-complete', authMiddleware, requireRole('worker'), (r
 
   db.save();
   return res.json(job);
-});
+};
 
-// POST /api/jobs/:id/admin-verify (ADMIN ONLY: review, set final amount, approve bill)
+// POST /api/jobs/:id/worker-complete & POST /api/jobs/:id/worker-submit
+jobRouter.post('/:id/worker-complete', authMiddleware, requireRole('worker'), handleWorkerComplete);
+jobRouter.post('/:id/worker-submit', authMiddleware, requireRole('worker'), handleWorkerComplete);
+
+// Admin verification handler function
 // STRICT RULE: Only Admin can approve final amount & generate final bill!
-jobRouter.post('/:id/admin-verify', authMiddleware, requireRole('admin'), (req: any, res) => {
+const handleAdminVerify = (req: any, res: any) => {
   const user = req.user;
   const job = db.getJobs().find((j) => j.id === req.params.id);
 
   if (!job) return res.status(404).json({ error: 'Job not found' });
 
-  const { finalAmount, notes } = req.body;
+  const { finalAmount, notes, adminVerificationNotes, labourCharge, materialCost, additionalCharges } = req.body;
 
   if (finalAmount === undefined || isNaN(Number(finalAmount)) || Number(finalAmount) < 0) {
     return res.status(400).json({ error: 'Valid final amount is required' });
   }
 
   const materials = db.getJobMaterials().filter((m) => m.jobId === job.id);
-  const materialCost = materials.reduce((sum, m) => sum + m.totalPrice, 0);
-  const labourCharge = job.workDetails?.labourCharge || 0;
-  const additionalCharges = job.workDetails?.additionalCharges || 0;
-  const suggestedTotal = materialCost + labourCharge + additionalCharges;
+  const calculatedMatCost = materialCost !== undefined ? Number(materialCost) : materials.reduce((sum, m) => sum + m.totalPrice, 0);
+  const calculatedLabour = labourCharge !== undefined ? Number(labourCharge) : (job.workDetails?.labourCharge || 0);
+  const calculatedAdditional = additionalCharges !== undefined ? Number(additionalCharges) : (job.workDetails?.additionalCharges || 0);
+  const suggestedTotal = calculatedMatCost + calculatedLabour + calculatedAdditional;
 
   const now = new Date().toISOString();
   const prevAmount = job.finalAmount;
@@ -553,7 +621,8 @@ jobRouter.post('/:id/admin-verify', authMiddleware, requireRole('admin'), (req: 
   job.paymentStatus = 'pending';
   job.verifiedAt = now;
   job.updatedAt = now;
-  if (notes) job.notes = (job.notes ? job.notes + '\n' : '') + `[Verification Note]: ${notes}`;
+  const noteContent = notes || adminVerificationNotes;
+  if (noteContent) job.notes = (job.notes ? job.notes + '\n' : '') + `[Verification Note]: ${noteContent}`;
 
   // Create or Update Invoice
   const invoices = db.getInvoices();
@@ -570,9 +639,9 @@ jobRouter.post('/:id/admin-verify', authMiddleware, requireRole('admin'), (req: 
       workerId: job.assignedWorkerId,
       workerName: job.assignedWorkerName,
       category: job.category,
-      materialCost,
-      labourCharge,
-      additionalCharges,
+      materialCost: calculatedMatCost,
+      labourCharge: calculatedLabour,
+      additionalCharges: calculatedAdditional,
       suggestedTotal,
       finalAmount: Number(finalAmount),
       approvedByAdminId: user.id,
@@ -583,9 +652,9 @@ jobRouter.post('/:id/admin-verify', authMiddleware, requireRole('admin'), (req: 
     };
     invoices.push(invoice);
   } else {
-    invoice.materialCost = materialCost;
-    invoice.labourCharge = labourCharge;
-    invoice.additionalCharges = additionalCharges;
+    invoice.materialCost = calculatedMatCost;
+    invoice.labourCharge = calculatedLabour;
+    invoice.additionalCharges = calculatedAdditional;
     invoice.suggestedTotal = suggestedTotal;
     invoice.finalAmount = Number(finalAmount);
     invoice.approvedByAdminId = user.id;
@@ -629,7 +698,11 @@ jobRouter.post('/:id/admin-verify', authMiddleware, requireRole('admin'), (req: 
 
   db.save();
   return res.json({ job, invoice });
-});
+};
+
+// POST /api/jobs/:id/admin-verify & POST /api/jobs/:id/verify
+jobRouter.post('/:id/admin-verify', authMiddleware, requireRole('admin'), handleAdminVerify);
+jobRouter.post('/:id/verify', authMiddleware, requireRole('admin'), handleAdminVerify);
 
 // GET /api/jobs/customer/:customerId/history (Full previous repair history for a customer)
 jobRouter.get('/customer/:customerId/history', authMiddleware, (req: any, res) => {
@@ -643,7 +716,7 @@ jobRouter.get('/customer/:customerId/history', authMiddleware, (req: any, res) =
     return res.status(403).json({ error: 'Access denied' });
   }
 
-  const jobs = db.getJobs().filter((j) => j.customerId === customer.id);
+  const jobs = db.getJobs().filter((j) => j.customerId === customer.id && (user.role === 'admin' ? true : !j.isDeleted));
   const allMaterials = db.getJobMaterials();
 
   const history = jobs.map((j) => ({
@@ -653,3 +726,235 @@ jobRouter.get('/customer/:customerId/history', authMiddleware, (req: any, res) =
 
   return res.json(history.reverse());
 });
+
+// Helper to check 7-year retention rule
+const isJobOlderThanSevenYears = (createdAtStr?: string): boolean => {
+  if (!createdAtStr) return false;
+  const createdDate = new Date(createdAtStr).getTime();
+  if (isNaN(createdDate)) return false;
+  const sevenYearsMs = 7 * 365.25 * 24 * 60 * 60 * 1000;
+  return Date.now() - createdDate > sevenYearsMs;
+};
+
+// DELETE /api/jobs/:id (Admin only - Delete single service history / job)
+jobRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const jobId = req.params.id;
+  const { hardDelete, reason } = req.body || {};
+
+  const jobs = db.getJobs();
+  const job = jobs.find((j) => j.id === jobId);
+
+  if (!job) {
+    return res.status(404).json({ error: 'Job not found' });
+  }
+
+  // 1. Restriction: History older than 7 years cannot be deleted (Statutory tax compliance)
+  if (isJobOlderThanSevenYears(job.createdAt)) {
+    return res.status(400).json({
+      error: `Cannot delete service history record (${job.id}) older than 7 years. Mandatory record retention required for statutory compliance.`,
+    });
+  }
+
+  const now = new Date().toISOString();
+  const deletionReason = reason?.trim() || 'Deleted by Administrator';
+
+  if (hardDelete === true) {
+    // Hard delete: Remove permanently
+    const jobIndex = jobs.findIndex((j) => j.id === job.id);
+    if (jobIndex !== -1) {
+      jobs.splice(jobIndex, 1);
+    }
+    // Remove related materials, status history, invoices
+    const materials = db.getJobMaterials();
+    const remainingMaterials = materials.filter((m) => m.jobId !== job.id);
+    materials.length = 0;
+    materials.push(...remainingMaterials);
+
+    const history = db.getJobStatusHistory();
+    const remainingHist = history.filter((h) => h.jobId !== job.id);
+    history.length = 0;
+    history.push(...remainingHist);
+
+    db.logAudit({
+      userId: user.id,
+      userName: user.name,
+      role: 'admin',
+      action: 'HARD_DELETE_HISTORY',
+      jobId: job.id,
+      details: `Admin permanently purged job/history ${job.id} (${job.category} for ${job.customerName}). Reason: ${deletionReason}`,
+    });
+
+    db.save();
+    return res.json({
+      success: true,
+      message: `Job record ${job.id} permanently removed from database`,
+      isHardDeleted: true,
+    });
+  } else {
+    // Soft delete
+    job.isDeleted = true;
+    job.deletedAt = now;
+    job.deletedBy = user.id;
+    job.deletedByName = user.name;
+    job.deletionReason = deletionReason;
+
+    db.logAudit({
+      userId: user.id,
+      userName: user.name,
+      role: 'admin',
+      action: 'DELETE_HISTORY',
+      jobId: job.id,
+      details: `Admin soft-deleted service record ${job.id} (${job.category} - ${job.customerName}). Reason: ${deletionReason}`,
+    });
+
+    db.save();
+    return res.json({
+      success: true,
+      message: `Service history ${job.id} soft-deleted`,
+      job,
+    });
+  }
+});
+
+// POST /api/jobs/:id/restore (Admin only - Restore soft-deleted job)
+jobRouter.post('/:id/restore', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const jobId = req.params.id;
+
+  const jobs = db.getJobs();
+  const job = jobs.find((j) => j.id === jobId);
+
+  if (!job) {
+    return res.status(404).json({ error: 'Job not found' });
+  }
+
+  job.isDeleted = false;
+  delete job.deletedAt;
+  delete job.deletedBy;
+  delete job.deletedByName;
+  delete job.deletionReason;
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'RESTORE_HISTORY',
+    jobId: job.id,
+    details: `Admin restored service history ${job.id} (${job.category} - ${job.customerName})`,
+  });
+
+  db.save();
+  return res.json({
+    success: true,
+    message: `Job record ${job.id} restored successfully`,
+    job,
+  });
+});
+
+// POST /api/jobs/bulk-delete (Admin only - Delete multiple history records)
+jobRouter.post('/bulk-delete', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const { jobIds, reason, hardDelete } = req.body || {};
+
+  if (!Array.isArray(jobIds) || jobIds.length === 0) {
+    return res.status(400).json({ error: 'Array of jobIds is required for bulk deletion' });
+  }
+
+  const jobs = db.getJobs();
+  const now = new Date().toISOString();
+  const deletionReason = reason?.trim() || `Bulk deleted by Administrator (${jobIds.length} items)`;
+
+  let deletedCount = 0;
+  const skippedIds: string[] = [];
+  const processedIds: string[] = [];
+
+  jobIds.forEach((id) => {
+    const job = jobs.find((j) => j.id === id);
+    if (!job) return;
+
+    // Check 7 year rule
+    if (isJobOlderThanSevenYears(job.createdAt)) {
+      skippedIds.push(id);
+      return;
+    }
+
+    if (hardDelete === true) {
+      const idx = jobs.findIndex((j) => j.id === id);
+      if (idx !== -1) {
+        jobs.splice(idx, 1);
+        deletedCount++;
+        processedIds.push(id);
+      }
+    } else {
+      job.isDeleted = true;
+      job.deletedAt = now;
+      job.deletedBy = user.id;
+      job.deletedByName = user.name;
+      job.deletionReason = deletionReason;
+      deletedCount++;
+      processedIds.push(id);
+    }
+  });
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: hardDelete ? 'HARD_DELETE_HISTORY' : 'BULK_DELETE_HISTORY',
+    details: `Admin ${hardDelete ? 'permanently purged' : 'soft-deleted'} ${deletedCount} history records (${processedIds.join(', ')}). Reason: ${deletionReason}`,
+  });
+
+  db.save();
+  return res.json({
+    success: true,
+    deletedCount,
+    processedIds,
+    skippedIds,
+    message: `Successfully deleted ${deletedCount} history records.${skippedIds.length > 0 ? ` (${skippedIds.length} skipped due to 7-year statutory retention)` : ''}`,
+  });
+});
+
+// POST /api/jobs/bulk-restore (Admin only - Restore multiple history records)
+jobRouter.post('/bulk-restore', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const { jobIds } = req.body || {};
+
+  if (!Array.isArray(jobIds) || jobIds.length === 0) {
+    return res.status(400).json({ error: 'Array of jobIds is required for bulk restore' });
+  }
+
+  const jobs = db.getJobs();
+  let restoredCount = 0;
+  const processedIds: string[] = [];
+
+  jobIds.forEach((id) => {
+    const job = jobs.find((j) => j.id === id);
+    if (job && job.isDeleted) {
+      job.isDeleted = false;
+      delete job.deletedAt;
+      delete job.deletedBy;
+      delete job.deletedByName;
+      delete job.deletionReason;
+      restoredCount++;
+      processedIds.push(id);
+    }
+  });
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'BULK_RESTORE_HISTORY',
+    details: `Admin restored ${restoredCount} history records (${processedIds.join(', ')})`,
+  });
+
+  db.save();
+  return res.json({
+    success: true,
+    restoredCount,
+    processedIds,
+    message: `Successfully restored ${restoredCount} history records`,
+  });
+});
+

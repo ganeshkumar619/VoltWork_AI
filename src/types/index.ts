@@ -48,7 +48,13 @@ export interface CustomerProfile {
   createdAt: string;
   notes?: string;
   totalJobs?: number;
+  totalJobsCount?: number;
   totalSpent?: number;
+  status?: 'active' | 'inactive' | 'deleted' | 'ACTIVE' | 'INACTIVE' | 'DELETED';
+  deletedAt?: string;
+  deletedBy?: string;
+  deletedByName?: string;
+  deletionReason?: string;
 }
 
 export interface WorkerProfile {
@@ -71,10 +77,14 @@ export interface WorkerProfile {
   salaryType: 'monthly' | 'hourly' | 'commission';
   basicSalary: number;
   commissionRate: number; // percentage e.g. 10
-  status: 'active' | 'inactive';
+  status: 'active' | 'inactive' | 'deleted' | 'ACTIVE' | 'INACTIVE' | 'DELETED';
   activeJobId?: string;
   completedJobsCount?: number;
   rating?: number;
+  deletedAt?: string;
+  deletedBy?: string;
+  deletedByName?: string;
+  deletionReason?: string;
 }
 
 export interface ServiceCategory {
@@ -96,15 +106,23 @@ export interface ServiceHistoryItem {
   finalAmount: number;
   completedDate: string;
   workerName?: string;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: string;
+  deletedByName?: string;
+  deletionReason?: string;
 }
 
 export interface AIAnalysisResult {
+  category?: string;
   serviceCategory: string;
-  priority: JobPriority;
+  priority: JobPriority | 'HIGH' | 'MEDIUM' | 'LOW' | 'EMERGENCY';
   requiredSkill: string;
   possibleIssue: string;
   suggestedMaterials: string[];
-  estimatedComplexity: 'Low' | 'Medium' | 'High' | 'Expert';
+  estimatedComplexity: 'Low' | 'Medium' | 'High' | 'Expert' | 'Simple' | 'Moderate' | 'Complex' | string;
+  confidence?: number;
+  engine?: string;
   safetyWarning?: string;
   estimatedPriceRange?: { min: number; max: number };
   diagnosticPoints?: string[];
@@ -181,6 +199,11 @@ export interface Job {
   verifiedAt?: string;
   closedAt?: string;
   lastSmsStatus?: SMSStatus;
+  isDeleted?: boolean;
+  deletedAt?: string;
+  deletedBy?: string;
+  deletedByName?: string;
+  deletionReason?: string;
 }
 
 export interface Invoice {
@@ -297,6 +320,17 @@ export interface SMSLog {
   sentByName: string;
   sentAt: string;
   providerResponse?: string;
+}
+
+export interface LocationTracking {
+  id: string;
+  workerId: string;
+  workerName?: string;
+  jobId: string;
+  latitude: number;
+  longitude: number;
+  timestamp: string;
+  status: JobStatus;
 }
 
 export interface AuditLog {

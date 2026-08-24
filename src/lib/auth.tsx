@@ -7,8 +7,8 @@ interface AuthContextType {
   customerProfile: CustomerProfile | null;
   workerProfile: WorkerProfile | null;
   loading: boolean;
-  login: (email: string, pass: string) => Promise<User>;
-  loginWithGoogle: (googleData?: { email?: string; name?: string; avatarUrl?: string }) => Promise<User>;
+  login: (email: string, pass: string, expectedRole?: string) => Promise<User>;
+  loginWithGoogle: (googleData?: { email?: string; name?: string; avatarUrl?: string }, expectedRole?: string) => Promise<User>;
   forgotPassword: (email: string, newPassword?: string) => Promise<{ success: boolean; message: string; userFound?: boolean; name?: string; role?: string }>;
   register: (data: any) => Promise<User>;
   logout: () => void;
@@ -82,10 +82,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  const login = async (email: string, pass: string): Promise<User> => {
+  const login = async (email: string, pass: string, expectedRole?: string): Promise<User> => {
     const data = await apiRequest('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password: pass }),
+      body: JSON.stringify({ email, password: pass, expectedRole }),
     });
 
     setAuthToken(data.token);
@@ -95,10 +95,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return data.user;
   };
 
-  const loginWithGoogle = async (googleData?: { email?: string; name?: string; avatarUrl?: string }): Promise<User> => {
+  const loginWithGoogle = async (googleData?: { email?: string; name?: string; avatarUrl?: string }, expectedRole?: string): Promise<User> => {
     const data = await apiRequest('/api/auth/google', {
       method: 'POST',
-      body: JSON.stringify(googleData || {}),
+      body: JSON.stringify({ ...(googleData || {}), expectedRole }),
     });
 
     setAuthToken(data.token);

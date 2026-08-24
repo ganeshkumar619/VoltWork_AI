@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Zap,
   Sparkles,
@@ -16,20 +16,23 @@ import {
   Users,
   Shield,
   Layers,
+  User,
+  ChevronRight,
 } from 'lucide-react';
 import { useI18n } from '../lib/i18n.tsx';
+import { RoleSelectModal } from '../components/RoleSelectModal.tsx';
 
 interface LandingPageProps {
   onNavigate: (page: string) => void;
-  onQuickLogin?: (email: string, pass: string) => void;
 }
 
-export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onQuickLogin }) => {
+export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const { t, language } = useI18n();
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
 
   const workflowSteps = [
     { num: '01', title: 'Request Service', desc: 'Customer describes electrical fault & shares GPS.' },
-    { num: '02', title: 'AI Diagnostics', desc: 'Gemini 3.7 analyzes category, priority & spares.' },
+    { num: '02', title: 'AI Diagnostics', desc: 'Rule-based & Gemini engine analyzes category, priority & spares.' },
     { num: '03', title: 'Smart Dispatch', desc: 'Admin assigns electrician based on skills & distance.' },
     { num: '04', title: 'Live Tracking', desc: 'Technician on-the-way with consent GPS radar.' },
     { num: '05', title: 'Field Execution', desc: 'Photos, materials, & labour details captured.' },
@@ -41,7 +44,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onQuickLog
     {
       icon: Sparkles,
       title: 'AI Problem Analysis',
-      desc: 'Instant electrical issue categorization, danger detection, and spares recommendation via Gemini 3.7.',
+      desc: 'Instant electrical issue categorization, danger detection, and spares recommendation via Gemini 3.7 & instant rule engine fallback.',
       color: 'from-cyan-400 to-blue-500',
     },
     {
@@ -59,7 +62,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onQuickLog
     {
       icon: Clock,
       title: 'Permanent Repair History',
-      desc: 'Complete historical logs of past repairs, wiring schematics, and materials for every customer property.',
+      desc: 'Complete historical logs of past repairs, wiring schematics, and materials with role-based soft-deletion & audit recovery.',
       color: 'from-purple-400 to-pink-500',
     },
     {
@@ -88,8 +91,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onQuickLog
     },
   ];
 
+  const handleRoleSelected = (role: 'admin' | 'customer' | 'worker') => {
+    setRoleModalOpen(false);
+    if (role === 'admin') onNavigate('admin/login');
+    else if (role === 'customer') onNavigate('customer/login');
+    else if (role === 'worker') onNavigate('worker/login');
+  };
+
   return (
     <div className="relative min-h-screen text-slate-100 overflow-hidden">
+      {/* Role Selection Modal */}
+      <RoleSelectModal
+        isOpen={roleModalOpen}
+        onClose={() => setRoleModalOpen(false)}
+        onSelectRole={handleRoleSelected}
+      />
+
       {/* Hero Section */}
       <section className="relative pt-16 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
         {/* Glow Badge */}
@@ -116,51 +133,126 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, onQuickLog
             onClick={() => onNavigate('register')}
             className="px-6 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-[0_0_20px_rgba(34,211,238,0.4)] transition transform hover:-translate-y-0.5 flex items-center gap-2 cursor-pointer"
           >
-            {t('get_started', 'Get Started')}
+            {t('get_started', 'Book Service Now')}
             <ArrowRight className="w-4 h-4" />
           </button>
 
           <button
-            onClick={() => onNavigate('login')}
-            className="px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-bold text-xs uppercase tracking-wider transition cursor-pointer backdrop-blur-sm"
+            onClick={() => setRoleModalOpen(true)}
+            className="px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-cyan-500/30 text-cyan-300 font-bold text-xs uppercase tracking-wider transition cursor-pointer backdrop-blur-sm shadow-[0_0_15px_rgba(34,211,238,0.15)] flex items-center gap-2"
           >
-            {t('login', 'Login to Dashboard')}
+            <Zap className="w-4 h-4" />
+            <span>Select Login Portal</span>
           </button>
         </div>
 
-        {/* Quick Demo Access Bar */}
-        <div className="mt-12 p-5 rounded-2xl bg-white/5 border border-white/10 max-w-3xl mx-auto shadow-2xl backdrop-blur-md">
-          <p className="text-xs font-mono text-slate-400 mb-3 uppercase tracking-wider flex items-center justify-center gap-2">
+        {/* 3 Dedicated Login Portal Cards */}
+        <div className="mt-12 max-w-4xl mx-auto">
+          <p className="text-xs font-mono text-slate-400 mb-4 uppercase tracking-wider flex items-center justify-center gap-2">
             <Zap className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Quick Demo Role Access (Production Database Preloaded)</span>
+            <span>Separate Portals by Role</span>
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <button
-              onClick={() => onQuickLogin && onQuickLogin('admin@voltwork.ai', 'admin123')}
-              className="p-3 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 font-bold transition flex flex-col items-center shadow-[0_0_10px_rgba(34,211,238,0.15)] cursor-pointer"
-            >
-              <Shield className="w-4 h-4 mb-1 text-cyan-400" />
-              <span className="tracking-tight">Admin / Master Electrician</span>
-              <span className="text-[10px] text-slate-400 font-mono mt-0.5">admin@voltwork.ai</span>
-            </button>
 
-            <button
-              onClick={() => onNavigate('register')}
-              className="p-3 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 font-bold transition flex flex-col items-center shadow-[0_0_10px_rgba(59,130,246,0.15)] cursor-pointer"
-            >
-              <Users className="w-4 h-4 mb-1 text-blue-400" />
-              <span className="tracking-tight">Customer Portal</span>
-              <span className="text-[10px] text-slate-400 mt-0.5">Book Service & Pay</span>
-            </button>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Admin Card */}
+            <div className="p-5 rounded-2xl bg-[#090e1a]/80 border border-cyan-500/30 hover:border-cyan-400/60 transition-all flex flex-col justify-between group shadow-xl backdrop-blur-md">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                    <Shield className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                    Admin Only
+                  </span>
+                </div>
+                <h3 className="text-sm font-bold text-white group-hover:text-cyan-300 transition-colors">
+                  Master Admin Console
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Dispatch workers, review AI diagnosis, set final bills & view analytics.
+                </p>
+              </div>
 
-            <button
-              onClick={() => onNavigate('login')}
-              className="p-3 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 border border-purple-500/30 text-purple-300 font-bold transition flex flex-col items-center shadow-[0_0_10px_rgba(168,85,247,0.15)] cursor-pointer"
-            >
-              <Wrench className="w-4 h-4 mb-1 text-purple-400" />
-              <span className="tracking-tight">Field Worker</span>
-              <span className="text-[10px] text-slate-400 mt-0.5">Accept & Complete</span>
-            </button>
+              <div className="mt-4 pt-3 border-t border-white/5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('admin/login')}
+                  className="w-full py-2 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs uppercase tracking-tight transition flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(34,211,238,0.3)] cursor-pointer"
+                >
+                  <span>Admin Login</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Customer Card */}
+            <div className="p-5 rounded-2xl bg-[#090e1a]/80 border border-blue-500/30 hover:border-blue-400/60 transition-all flex flex-col justify-between group shadow-xl backdrop-blur-md">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                    <User className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                    Customers
+                  </span>
+                </div>
+                <h3 className="text-sm font-bold text-white group-hover:text-blue-300 transition-colors">
+                  Customer Service Portal
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Book repairs, track live technician arrival & pay verified invoices online.
+                </p>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-white/5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('customer/login')}
+                  className="w-full py-2 px-3 rounded-xl bg-blue-500 hover:bg-blue-400 text-slate-950 font-bold text-xs uppercase tracking-tight transition flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(59,130,246,0.3)] cursor-pointer"
+                >
+                  <span>Customer Login</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('register')}
+                  className="w-full py-1 text-[10px] text-blue-400 hover:text-blue-300 font-mono transition text-center"
+                >
+                  ✨ New? Register Account
+                </button>
+              </div>
+            </div>
+
+            {/* Worker Card */}
+            <div className="p-5 rounded-2xl bg-[#090e1a]/80 border border-purple-500/30 hover:border-purple-400/60 transition-all flex flex-col justify-between group shadow-xl backdrop-blur-md">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                    <Wrench className="w-5 h-5" />
+                  </div>
+                  <span className="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    Electricians
+                  </span>
+                </div>
+                <h3 className="text-sm font-bold text-white group-hover:text-purple-300 transition-colors">
+                  Field Electrician Hub
+                </h3>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  Accept jobs, follow GPS navigation, log materials & track wages and attendance.
+                </p>
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-white/5 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('worker/login')}
+                  className="w-full py-2 px-3 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs uppercase tracking-tight transition flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.3)] cursor-pointer"
+                >
+                  <span>Worker Login</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

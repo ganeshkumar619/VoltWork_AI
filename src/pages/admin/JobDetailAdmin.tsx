@@ -59,31 +59,32 @@ export const JobDetailAdmin: React.FC<JobDetailAdminProps> = ({ jobId, onBack })
     setLoading(true);
     try {
       const data = await apiRequest(`/api/jobs/${jobId}`);
-      setJob(data.job);
-      setMaterials(data.materials || []);
+      const j = data.job || data;
+      setJob(j);
+      setMaterials(data.materials || j.materials || []);
       setInvoice(data.invoice || null);
 
       // Auto-fill verification fields
-      const matTotal = (data.materials || []).reduce((s: number, m: JobMaterial) => s + m.totalPrice, 0);
-      setMaterialCost(data.job.materialCost || matTotal);
-      setLabourCharge(data.job.labourCharge || 350);
-      setAdditionalCharges(data.job.additionalCharges || 0);
-      setFinalAmount(data.job.finalAmount || matTotal + (data.job.labourCharge || 350));
-      setVerificationNotes(data.job.adminVerificationNotes || '');
+      const matTotal = (data.materials || j.materials || []).reduce((s: number, m: JobMaterial) => s + m.totalPrice, 0);
+      setMaterialCost(j.materialCost || matTotal);
+      setLabourCharge(j.labourCharge || (j.workDetails?.labourCharge) || 350);
+      setAdditionalCharges(j.additionalCharges || (j.workDetails?.additionalCharges) || 0);
+      setFinalAmount(j.finalAmount || matTotal + (j.labourCharge || (j.workDetails?.labourCharge) || 350));
+      setVerificationNotes(j.adminVerificationNotes || (j.workDetails?.adminVerificationNotes) || '');
 
       // Load workers & AI recommendation
       const [workersList, recs] = await Promise.all([
         apiRequest('/api/workers'),
         apiRequest('/api/ai/recommend-workers', {
           method: 'POST',
-          body: JSON.stringify({ jobId: data.job.id }),
+          body: JSON.stringify({ jobId: j.id }),
         }),
       ]);
 
       setWorkers(workersList);
       setRecommendations(recs.recommendations || []);
-      if (data.job.assignedWorkerId) {
-        setSelectedWorkerId(data.job.assignedWorkerId);
+      if (j.assignedWorkerId) {
+        setSelectedWorkerId(j.assignedWorkerId);
       } else if (recs.recommendations && recs.recommendations.length > 0) {
         setSelectedWorkerId(recs.recommendations[0].worker.id);
       }
@@ -272,14 +273,14 @@ export const JobDetailAdmin: React.FC<JobDetailAdminProps> = ({ jobId, onBack })
             </h3>
 
             <p className="text-zinc-300 bg-zinc-950 p-3 rounded-xl border border-zinc-800/80 leading-relaxed">
-              "{job.problemDescription}"
+              "{job.description || (job as any).problemDescription || 'Electrical service requested'}"
             </p>
 
-            {job.customerPhotos && job.customerPhotos.length > 0 && (
+            {((job.customerPhotos && job.customerPhotos.length > 0) || job.problemPhotoUrl) && (
               <div>
                 <span className="text-zinc-500 block mb-2 font-medium">Customer Uploaded Photos:</span>
                 <div className="grid grid-cols-2 gap-2">
-                  {job.customerPhotos.map((photo, idx) => (
+                  {(job.customerPhotos || (job.problemPhotoUrl ? [job.problemPhotoUrl] : [])).map((photo, idx) => (
                     <img
                       key={idx}
                       src={photo}
@@ -431,29 +432,35 @@ export const JobDetailAdmin: React.FC<JobDetailAdminProps> = ({ jobId, onBack })
             </div>
 
             {/* Photos (Before and After) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {job.beforeRepairPhotos && job.beforeRepairPhotos.length > 0 && (
-                <div>
-                  <span className="text-xs font-semibold text-zinc-400 block mb-2">Before Repair Photos:</span>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {job.beforeRepairPhotos.map((p, idx) => (
-                      <img key={idx} src={p} alt="Before" className="w-24 h-24 object-cover rounded-lg border border-zinc-700" />
-                    ))}
-                  </div>
-                </div>
-              )}
+            {(() => {
+              const beforeList = job.workDetails?.beforePhotos || job.beforeRepairPhotos || [];
+              const afterList = job.workDetails?.afterPhotos || job.afterRepairPhotos || [];
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {beforeList.length > 0 && (
+                    <div>
+                      <span className="text-xs font-semibold text-zinc-400 block mb-2">Before Repair Photos:</span>
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {beforeList.map((p: string, idx: number) => (
+                          <img key={idx} src={p} alt="Before" className="w-24 h-24 object-cover rounded-lg border border-zinc-700" />
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-              {job.afterRepairPhotos && job.afterRepairPhotos.length > 0 && (
-                <div>
-                  <span className="text-xs font-semibold text-zinc-400 block mb-2">After Repair Photos:</span>
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {job.afterRepairPhotos.map((p, idx) => (
-                      <img key={idx} src={p} alt="After" className="w-24 h-24 object-cover rounded-lg border border-emerald-500/40" />
-                    ))}
-                  </div>
+                  {afterList.length > 0 && (
+                    <div>
+                      <span className="text-xs font-semibold text-zinc-400 block mb-2">After Repair Photos:</span>
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {afterList.map((p: string, idx: number) => (
+                          <img key={idx} src={p} alt="After" className="w-24 h-24 object-cover rounded-lg border border-emerald-500/40" />
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
 
           {/* CRITICAL: ADMIN FINAL BILL VERIFICATION & LOCK PANEL */}

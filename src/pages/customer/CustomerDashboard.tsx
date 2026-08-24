@@ -138,7 +138,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onSelectJo
                   <StatusBadge status={job.status} size="sm" />
                 </div>
 
-                <p className="text-xs text-zinc-300 line-clamp-2">"{job.problemDescription}"</p>
+                <p className="text-xs text-zinc-300 line-clamp-2">
+                  "{job.description || (job as any).problemDescription || 'Electrical service requested'}"
+                </p>
 
                 {/* Assigned Electrician Pill if assigned */}
                 <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800/80 text-xs flex items-center justify-between">

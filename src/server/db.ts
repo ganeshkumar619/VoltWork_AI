@@ -16,6 +16,7 @@ import type {
   NotificationItem,
   SMSLog,
   AuditLog,
+  LocationTracking,
 } from '../types/index.ts';
 
 interface DatabaseSchema {
@@ -33,6 +34,7 @@ interface DatabaseSchema {
   notifications: NotificationItem[];
   smsLogs: SMSLog[];
   auditLogs: AuditLog[];
+  locationTracking: LocationTracking[];
 }
 
 const DB_DIR = path.resolve(process.cwd(), 'data');
@@ -205,6 +207,7 @@ class Database {
     notifications: [],
     smsLogs: [],
     auditLogs: [],
+    locationTracking: [],
   };
 
   private isLoaded = false;
@@ -283,6 +286,7 @@ class Database {
       notifications: [],
       smsLogs: [],
       auditLogs: [],
+      locationTracking: [],
     };
     this.save();
   }
@@ -337,6 +341,23 @@ class Database {
   }
   public getAuditLogs() {
     return this.data.auditLogs;
+  }
+  public getLocationTracking() {
+    if (!this.data.locationTracking) {
+      this.data.locationTracking = [];
+    }
+    return this.data.locationTracking;
+  }
+
+  public addLocationTracking(entry: Omit<LocationTracking, 'id' | 'timestamp'>) {
+    const item: LocationTracking = {
+      id: `loc-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      timestamp: new Date().toISOString(),
+      ...entry,
+    };
+    this.getLocationTracking().push(item);
+    this.save();
+    return item;
   }
 
   // Helpers

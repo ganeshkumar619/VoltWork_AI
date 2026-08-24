@@ -4,11 +4,16 @@ import { I18nProvider, useI18n } from './lib/i18n.tsx';
 import { Navbar } from './components/Navbar.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
 import { ElectricBg } from './components/ElectricBg.tsx';
-import { ShieldCheck, Activity, Wifi, Terminal } from 'lucide-react';
+import { ShieldCheck, Shield, User, Wrench, AlertCircle } from 'lucide-react';
+import { RoleSelectModal } from './components/RoleSelectModal.tsx';
+import { ToastProvider } from './components/ToastNotification.tsx';
 
-// Public Pages
+// Public Auth Pages
 import { LandingPage } from './pages/LandingPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { AdminLoginPage } from './pages/auth/AdminLoginPage.tsx';
+import { CustomerLoginPage } from './pages/auth/CustomerLoginPage.tsx';
+import { WorkerLoginPage } from './pages/auth/WorkerLoginPage.tsx';
 import { RegisterPage } from './pages/RegisterPage.tsx';
 
 // Admin Pages
@@ -41,49 +46,98 @@ const AppContent: React.FC = () => {
   const { user, login } = useAuth();
   const { t } = useI18n();
 
-  // Navigation State
-  const [currentView, setCurrentView] = useState<string>('landing');
+  // Navigation State parsed from initial URL
+  const getInitialViewFromPath = (): string => {
+    const path = window.location.pathname.replace(/^\/+|\/+$/g, '');
+    if (!path) return 'landing';
+    if (path === 'admin/login') return 'admin_login';
+    if (path === 'customer/login') return 'customer_login';
+    if (path === 'worker/login') return 'worker_login';
+    if (path === 'login') return 'login';
+    if (path === 'register' || path === 'customer/register') return 'register';
+    if (path === 'admin' || path.startsWith('admin/')) return 'admin';
+    if (path === 'customer' || path.startsWith('customer/')) return 'customer';
+    if (path === 'worker' || path.startsWith('worker/')) return 'worker';
+    return 'landing';
+  };
+
+  const [currentView, setCurrentView] = useState<string>(getInitialViewFromPath());
   const [activeTab, setActiveTab] = useState<string>('overview');
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
 
-  // Auto route upon authentication
+  // Sync browser path with state
+  const navigateTo = (view: string, tab?: string, pushState = true) => {
+    setCurrentView(view);
+    if (tab) setActiveTab(tab);
+    setSelectedJobId(null);
+
+    if (pushState && typeof window !== 'undefined') {
+      let targetPath = '/';
+      if (view === 'landing') targetPath = '/';
+      else if (view === 'admin_login') targetPath = '/admin/login';
+      else if (view === 'customer_login') targetPath = '/customer/login';
+      else if (view === 'worker_login') targetPath = '/worker/login';
+      else if (view === 'login') targetPath = '/login';
+      else if (view === 'register') targetPath = '/customer/register';
+      else if (view === 'admin') targetPath = `/admin/${tab || 'dashboard'}`;
+      else if (view === 'customer') targetPath = `/customer/${tab || 'dashboard'}`;
+      else if (view === 'worker') targetPath = `/worker/${tab || 'dashboard'}`;
+
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({ view, tab }, '', targetPath);
+      }
+    }
+  };
+
+  // Handle browser back/forward buttons
+  useEffect(() => {
+    const handlePopState = () => {
+      const view = getInitialViewFromPath();
+      setCurrentView(view);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Auto-route and protect views based on role upon authentication
   useEffect(() => {
     if (user) {
       if (user.role === 'admin') {
-        setCurrentView('admin');
-        setActiveTab('overview');
+        if (currentView !== 'admin') {
+          navigateTo('admin', 'overview');
+        }
       } else if (user.role === 'customer') {
-        setCurrentView('customer');
-        setActiveTab('my_jobs');
+        if (currentView !== 'customer') {
+          navigateTo('customer', 'my_jobs');
+        }
       } else if (user.role === 'worker') {
-        setCurrentView('worker');
-        setActiveTab('dashboard');
+        if (currentView !== 'worker') {
+          navigateTo('worker', 'dashboard');
+        }
       }
-      setSelectedJobId(null);
     } else {
-      if (currentView !== 'login' && currentView !== 'register') {
-        setCurrentView('landing');
+      // Unauthenticated: if user is on authenticated route, redirect to role login
+      if (currentView === 'admin') {
+        navigateTo('admin_login', undefined, false);
+      } else if (currentView === 'customer') {
+        navigateTo('customer_login', undefined, false);
+      } else if (currentView === 'worker') {
+        navigateTo('worker_login', undefined, false);
       }
     }
   }, [user]);
 
-  // Quick 1-click login handler for testing
-  const handleQuickLogin = async (email: string, pass: string) => {
-    try {
-      const u = await login(email, pass);
-      if (u.role === 'admin') {
-        setCurrentView('admin');
-        setActiveTab('overview');
-      } else if (u.role === 'customer') {
-        setCurrentView('customer');
-        setActiveTab('my_jobs');
-      } else if (u.role === 'worker') {
-        setCurrentView('worker');
-        setActiveTab('dashboard');
-      }
-    } catch (err: any) {
-      alert(err.message || 'Login failed');
+  // Handle role-specific login completion with automatic redirect
+  const handleLoginSuccess = (role: string) => {
+    if (role === 'admin') {
+      navigateTo('admin', 'overview');
+    } else if (role === 'customer') {
+      navigateTo('customer', 'my_jobs');
+    } else if (role === 'worker') {
+      navigateTo('worker', 'dashboard');
     }
   };
 
@@ -98,22 +152,47 @@ const AppContent: React.FC = () => {
   const handleTabSelection = (tab: string) => {
     setSelectedJobId(null);
     if (!user) {
-      if (tab === 'login' || tab === 'register' || tab === 'landing') {
-        setCurrentView(tab);
+      if (tab === 'login') {
+        setRoleModalOpen(true);
+      } else if (tab === 'register') {
+        navigateTo('register');
+      } else if (tab === 'landing') {
+        navigateTo('landing');
+      } else if (tab === 'roles') {
+        setRoleModalOpen(true);
       }
     } else {
-      if (tab === 'billing') {
-        setActiveTab('billing');
-      } else {
-        setActiveTab(tab);
-      }
+      setActiveTab(tab);
     }
+  };
+
+  // Handler for navigation strings from subcomponents
+  const handleNavigate = (page: string) => {
+    if (page === 'admin/login' || page === 'admin_login') navigateTo('admin_login');
+    else if (page === 'customer/login' || page === 'customer_login') navigateTo('customer_login');
+    else if (page === 'worker/login' || page === 'worker_login') navigateTo('worker_login');
+    else if (page === 'login') setRoleModalOpen(true);
+    else if (page === 'register') navigateTo('register');
+    else if (page === 'landing') navigateTo('landing');
+    else navigateTo(page);
   };
 
   return (
     <div className="relative min-h-screen bg-[#020617] text-slate-100 font-sans flex flex-col antialiased selection:bg-cyan-500 selection:text-slate-950">
       {/* Immersive Cosmic Matrix Ambient Background */}
       <ElectricBg />
+
+      {/* Global Role Selection Modal */}
+      <RoleSelectModal
+        isOpen={roleModalOpen}
+        onClose={() => setRoleModalOpen(false)}
+        onSelectRole={(role) => {
+          setRoleModalOpen(false);
+          if (role === 'admin') navigateTo('admin_login');
+          else if (role === 'customer') navigateTo('customer_login');
+          else if (role === 'worker') navigateTo('worker_login');
+        }}
+      />
 
       {/* Main Top Navigation Bar */}
       <Navbar
@@ -126,42 +205,52 @@ const AppContent: React.FC = () => {
       {/* Main Page Layout */}
       <main className="relative z-10 flex-1 flex flex-col">
         {!user ? (
-          // Public Views
+          // Public Authentication Views
           <div className="flex-1">
             {currentView === 'landing' && (
               <LandingPage
-                onNavigate={(page) => {
-                  setSelectedJobId(null);
-                  setCurrentView(page);
-                }}
-                onQuickLogin={handleQuickLogin}
+                onNavigate={handleNavigate}
               />
             )}
 
+            {/* SEPARATE LOGIN PAGE 1: ADMIN */}
+            {currentView === 'admin_login' && (
+              <AdminLoginPage
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
+              />
+            )}
+
+            {/* SEPARATE LOGIN PAGE 2: CUSTOMER */}
+            {currentView === 'customer_login' && (
+              <CustomerLoginPage
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
+              />
+            )}
+
+            {/* SEPARATE LOGIN PAGE 3: WORKER */}
+            {currentView === 'worker_login' && (
+              <WorkerLoginPage
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
+              />
+            )}
+
+            {/* GENERIC / FALLBACK LOGIN (Role Switcher) */}
             {currentView === 'login' && (
               <LoginPage
-                onNavigate={(page) => setCurrentView(page)}
-                onLoginSuccess={(role) => {
-                  if (role === 'admin') {
-                    setCurrentView('admin');
-                    setActiveTab('overview');
-                  } else if (role === 'customer') {
-                    setCurrentView('customer');
-                    setActiveTab('my_jobs');
-                  } else if (role === 'worker') {
-                    setCurrentView('worker');
-                    setActiveTab('dashboard');
-                  }
-                }}
+                onNavigate={handleNavigate}
+                onLoginSuccess={handleLoginSuccess}
               />
             )}
 
+            {/* REGISTRATION PAGE */}
             {currentView === 'register' && (
               <RegisterPage
-                onNavigate={(page) => setCurrentView(page)}
+                onNavigate={handleNavigate}
                 onRegisterSuccess={() => {
-                  setCurrentView('customer');
-                  setActiveTab('my_jobs');
+                  navigateTo('customer', 'my_jobs');
                 }}
               />
             )}
@@ -293,7 +382,9 @@ export function App() {
   return (
     <I18nProvider>
       <AuthProvider>
-        <AppContent />
+        <ToastProvider>
+          <AppContent />
+        </ToastProvider>
       </AuthProvider>
     </I18nProvider>
   );

@@ -31,6 +31,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
   const [job, setJob] = useState<Job | null>(null);
   const [materials, setMaterials] = useState<JobMaterial[]>([]);
   const [loading, setLoading] = useState(true);
+  const [locStatus, setLocStatus] = useState('');
 
   // Field Submission Form
   const [workerNotes, setWorkerNotes] = useState('');
@@ -51,10 +52,15 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
     setLoading(true);
     try {
       const data = await apiRequest(`/api/jobs/${jobId}`);
-      setJob(data.job);
-      setMaterials(data.materials || []);
-      if (data.job.workerNotes) setWorkerNotes(data.job.workerNotes);
-      if (data.job.labourCharge) setLabourCharge(data.job.labourCharge);
+      const j = data.job || data;
+      setJob(j);
+      setMaterials(data.materials || j.materials || []);
+      if (j.workDetails?.workSummary || j.workerNotes) {
+        setWorkerNotes(j.workDetails?.workSummary || j.workerNotes);
+      }
+      if (j.workDetails?.labourCharge || j.labourCharge) {
+        setLabourCharge(j.workDetails?.labourCharge || j.labourCharge);
+      }
     } catch (err) {
       console.error('Failed to load job for worker:', err);
     } finally {
@@ -66,16 +72,39 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
     fetchJob();
   }, [jobId]);
 
-  // Stage transition
+  // Stage transition with live GPS location capture
   const handleTransition = async (status: string) => {
+    setLocStatus('Updating status...');
+    let latitude: number | undefined;
+    let longitude: number | undefined;
+
+    if (navigator.geolocation && ['ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(status)) {
+      try {
+        const pos: any = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 6000, enableHighAccuracy: true });
+        });
+        latitude = Number(pos.coords.latitude.toFixed(6));
+        longitude = Number(pos.coords.longitude.toFixed(6));
+        setLocStatus(`GPS shared: ${latitude}, ${longitude}`);
+      } catch (err) {
+        console.warn('Geolocation not available for worker transition:', err);
+      }
+    }
+
     try {
-      await apiRequest(`/api/jobs/${jobId}/status`, {
+      await apiRequest(`/api/jobs/${jobId}/worker-status`, {
         method: 'POST',
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({
+          status,
+          latitude,
+          longitude,
+        }),
       });
+      setLocStatus('Status updated ✓');
       fetchJob();
     } catch (err: any) {
       alert(err.message || 'Transition failed');
+      setLocStatus('');
     }
   };
 
@@ -94,7 +123,17 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
     setMaterialItems(updated);
   };
 
+  const handleAddPhoto = (type: 'before' | 'after') => {
+    const sample = 'https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?w=500&auto=format&fit=crop&q=60';
+    if (type === 'before') {
+      setBeforePhotos([...beforePhotos, sample]);
+    } else {
+      setAfterPhotos([...afterPhotos, sample]);
+    }
+  };
+
   // Submit Field Execution to Admin
+  // Strict rule: Worker CANNOT approve bill or set customer final amount!
   const handleSubmitWork = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!workerNotes.trim()) {
@@ -104,14 +143,15 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
 
     setSubmitting(true);
     try {
-      await apiRequest(`/api/jobs/${jobId}/worker-submit`, {
+      await apiRequest(`/api/jobs/${jobId}/worker-complete`, {
         method: 'POST',
         body: JSON.stringify({
+          workSummary: workerNotes,
           workerNotes,
           labourCharge: Number(labourCharge),
-          materials: materialItems.filter((m) => m.materialName.trim()),
-          beforeRepairPhotos: beforePhotos,
-          afterRepairPhotos: afterPhotos,
+          materialsList: materialItems.filter((m) => m.materialName.trim()),
+          beforePhotos,
+          afterPhotos,
         }),
       });
 
@@ -133,7 +173,14 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
     );
   }
 
-  const isSubmittedForAdmin = ['COMPLETED', 'WAITING_FOR_ADMIN_VERIFICATION', 'ADMIN_VERIFIED', 'PAYMENT_PENDING', 'PAID', 'CLOSED'].includes(job.status);
+  const isSubmittedForAdmin = [
+    'COMPLETED',
+    'WAITING_FOR_ADMIN_VERIFICATION',
+    'ADMIN_VERIFIED',
+    'PAYMENT_PENDING',
+    'PAID',
+    'CLOSED',
+  ].includes(job.status);
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
@@ -158,7 +205,9 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
         <div>
           <span className="font-mono text-sm font-bold text-cyan-400">{job.id}</span>
           <h1 className="text-xl font-extrabold text-white mt-0.5">{job.category}</h1>
-          <p className="text-xs text-zinc-400 mt-1">Scheduled: {job.preferredSchedule || formatDateTime(job.createdAt)}</p>
+          <p className="text-xs text-zinc-400 mt-1">
+            Scheduled: {job.preferredSchedule || formatDateTime(job.createdAt)}
+          </p>
         </div>
 
         <JobTimeline currentStatus={job.status} history={job.statusHistory} />
@@ -211,18 +260,21 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
           Fault Details
         </h3>
         <p className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800 text-zinc-300 leading-relaxed">
-          "{job.problemDescription}"
+          "{job.description || (job as any).problemDescription || 'General electrical fault'}"
         </p>
 
         {job.aiAnalysis && <AIAnalysisCard analysis={job.aiAnalysis} />}
       </div>
 
-      {/* Step Actions Progress Row */}
+      {/* Step Actions Progress Row with Geolocation Trigger */}
       <div className="p-5 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-3">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <Zap className="w-4 h-4 text-cyan-400" />
-          Execution Status Progress
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <Zap className="w-4 h-4 text-cyan-400" />
+            Execution Status Progress (Live Location Enabled)
+          </h3>
+          {locStatus && <span className="text-[11px] text-cyan-400 font-mono">{locStatus}</span>}
+        </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
           <button
@@ -230,7 +282,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
             disabled={job.status !== 'ASSIGNED'}
             className={`p-3 rounded-xl font-bold transition ${
               job.status === 'ASSIGNED'
-                ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-md'
+                ? 'bg-purple-600 hover:bg-purple-500 text-white shadow-md cursor-pointer'
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
@@ -242,11 +294,11 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
             disabled={job.status !== 'ACCEPTED'}
             className={`p-3 rounded-xl font-bold transition ${
               job.status === 'ACCEPTED'
-                ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-md'
+                ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-md cursor-pointer'
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
-            2. On The Way
+            2. On The Way 📍
           </button>
 
           <button
@@ -254,7 +306,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
             disabled={job.status !== 'ON_THE_WAY'}
             className={`p-3 rounded-xl font-bold transition ${
               job.status === 'ON_THE_WAY'
-                ? 'bg-cyan-500 hover:bg-cyan-400 text-zinc-950 shadow-md'
+                ? 'bg-cyan-500 hover:bg-cyan-400 text-zinc-950 shadow-md cursor-pointer'
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
@@ -266,7 +318,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
             disabled={job.status !== 'REACHED'}
             className={`p-3 rounded-xl font-bold transition ${
               job.status === 'REACHED'
-                ? 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-md'
+                ? 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-md cursor-pointer'
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
@@ -409,7 +461,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
               <button
                 type="submit"
                 disabled={submitting}
-                className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 font-black text-xs shadow-lg shadow-emerald-500/25 transition flex items-center gap-2"
+                className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-zinc-950 font-black text-xs shadow-lg shadow-emerald-500/25 transition flex items-center gap-2 cursor-pointer"
               >
                 {submitting ? (
                   <span className="w-4 h-4 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />

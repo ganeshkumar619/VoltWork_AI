@@ -25,10 +25,11 @@ export const CustomerHistoryPage: React.FC<CustomerHistoryPageProps> = ({ onSele
 
   const filtered = completed.filter((j) => {
     const q = searchQuery.toLowerCase();
+    const desc = (j.description || (j as any).problemDescription || '').toLowerCase();
     return (
       j.id.toLowerCase().includes(q) ||
       j.category.toLowerCase().includes(q) ||
-      j.problemDescription.toLowerCase().includes(q)
+      desc.includes(q)
     );
   });
 
@@ -63,7 +64,9 @@ export const CustomerHistoryPage: React.FC<CustomerHistoryPageProps> = ({ onSele
 
               <div>
                 <h3 className="text-base font-bold text-white">{job.category}</h3>
-                <p className="text-xs text-zinc-300 mt-1">"{job.problemDescription}"</p>
+                <p className="text-xs text-zinc-300 mt-1">
+                  "{job.description || (job as any).problemDescription || 'Electrical service'}"
+                </p>
               </div>
 
               {job.workerNotes && (

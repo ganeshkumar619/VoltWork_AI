@@ -48,13 +48,15 @@ export const JobDetailCustomer: React.FC<JobDetailCustomerProps> = ({ jobId, onB
     setLoading(true);
     try {
       const data = await apiRequest(`/api/jobs/${jobId}`);
-      setJob(data.job);
-      setMaterials(data.materials || []);
+      const j = data.job || data;
+      setJob(j);
+      setMaterials(data.materials || j.materials || []);
       setInvoice(data.invoice || null);
 
-      if (data.job.assignedWorkerId) {
+      const workerId = j.assignedWorkerId;
+      if (workerId) {
         const workers = await apiRequest('/api/workers');
-        const assigned = (workers || []).find((w: WorkerProfile) => w.id === data.job.assignedWorkerId);
+        const assigned = (workers || []).find((w: WorkerProfile) => w.id === workerId);
         if (assigned) setWorker(assigned);
       }
     } catch (err) {
@@ -239,7 +241,7 @@ export const JobDetailCustomer: React.FC<JobDetailCustomerProps> = ({ jobId, onB
           <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-2 text-xs">
             <h3 className="font-bold text-white text-sm">Fault Description</h3>
             <p className="text-zinc-300 bg-zinc-950 p-3 rounded-xl border border-zinc-800 leading-relaxed">
-              "{job.problemDescription}"
+              "{job.description || (job as any).problemDescription || 'General electrical service requested'}"
             </p>
           </div>
         </div>

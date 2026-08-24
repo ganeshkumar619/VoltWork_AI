@@ -8,11 +8,18 @@ export const workerRouter = Router();
 // GET /api/workers (Admin: full details including salary info; Worker/Customer: public profile info)
 workerRouter.get('/', authMiddleware, (req: any, res) => {
   const user = req.user;
-  const workers = db.getWorkers();
+  const includeDeleted = req.query.includeDeleted === 'true' && user.role === 'admin';
+  const allWorkers = db.getWorkers();
   const jobs = db.getJobs();
 
-  const enriched = workers.map((w) => {
-    const workerJobs = jobs.filter((j) => j.assignedWorkerId === w.id);
+  const filteredWorkers = allWorkers.filter((w) => {
+    const isDel = w.status === 'DELETED' || w.status === 'deleted';
+    if (!includeDeleted && isDel) return false;
+    return true;
+  });
+
+  const enriched = filteredWorkers.map((w) => {
+    const workerJobs = jobs.filter((j) => j.assignedWorkerId === w.id && !j.isDeleted);
     const completedCount = workerJobs.filter((j) => j.status === 'COMPLETED' || j.status === 'CLOSED' || j.status === 'PAID' || j.status === 'ADMIN_VERIFIED').length;
     const activeJob = workerJobs.find((j) => ['ASSIGNED', 'ACCEPTED', 'ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(j.status));
 
@@ -259,3 +266,171 @@ workerRouter.post('/:id/location', authMiddleware, (req: any, res) => {
     isLocationSharing: worker.isLocationSharing,
   });
 });
+
+// DELETE /api/workers/:id (Admin only)
+workerRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const workerId = req.params.id;
+  const { hardDelete, reason, reassignToWorkerId } = req.body || {};
+
+  const workers = db.getWorkers();
+  const worker = workers.find((w) => w.id === workerId || w.userId === workerId);
+
+  if (!worker) {
+    return res.status(404).json({ error: 'Worker not found' });
+  }
+
+  // 1. Restriction: Cannot delete self
+  if (worker.userId === user.id) {
+    return res.status(400).json({ error: 'Cannot delete your own administrator account' });
+  }
+
+  // 2. Safety Check: Active jobs
+  const jobs = db.getJobs();
+  const activeJobs = jobs.filter(
+    (j) => j.assignedWorkerId === worker.id && !j.isDeleted && ['ASSIGNED', 'ACCEPTED', 'ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(j.status)
+  );
+
+  if (activeJobs.length > 0) {
+    if (reassignToWorkerId) {
+      const targetWorker = workers.find((w) => (w.id === reassignToWorkerId || w.userId === reassignToWorkerId) && w.id !== worker.id && w.status !== 'DELETED' && w.status !== 'deleted');
+      if (!targetWorker) {
+        return res.status(400).json({ error: 'Target re-assignment technician not found or is inactive' });
+      }
+
+      // Reassign all active jobs to target worker
+      const now = new Date().toISOString();
+      activeJobs.forEach((j) => {
+        j.assignedWorkerId = targetWorker.id;
+        j.assignedWorkerName = targetWorker.name;
+        j.assignedWorkerPhone = targetWorker.phone;
+        j.updatedAt = now;
+
+        db.getJobStatusHistory().push({
+          id: `hist-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+          jobId: j.id,
+          status: j.status,
+          notes: `Reassigned from ${worker.name} to ${targetWorker.name} prior to worker removal`,
+          updatedByUserId: user.id,
+          updatedByName: user.name,
+          role: 'admin',
+          timestamp: now,
+        });
+      });
+    } else {
+      const jobIds = activeJobs.map((j) => j.id).join(', ');
+      return res.status(400).json({
+        error: `Cannot delete worker with active jobs (${jobIds}). Please reassign their active jobs or select a replacement technician.`,
+        activeJobsCount: activeJobs.length,
+        activeJobIds: activeJobs.map((j) => j.id),
+      });
+    }
+  }
+
+  // 3. Restriction: Minimum 1 active worker must remain
+  const remainingActiveWorkers = workers.filter(
+    (w) => w.id !== worker.id && w.status !== 'DELETED' && w.status !== 'deleted' && w.status !== 'inactive'
+  );
+  if (remainingActiveWorkers.length === 0) {
+    return res.status(400).json({
+      error: 'Cannot delete worker. At least one certified field technician must remain active in the system.',
+    });
+  }
+
+  const now = new Date().toISOString();
+  const deletionReason = reason?.trim() || 'Deleted by Administrator';
+
+  if (hardDelete === true) {
+    // Hard delete: Remove permanently
+    const workerIndex = workers.findIndex((w) => w.id === worker.id);
+    if (workerIndex !== -1) {
+      workers.splice(workerIndex, 1);
+    }
+    const userIndex = db.getUsers().findIndex((u) => u.id === worker.userId);
+    if (userIndex !== -1) {
+      db.getUsers().splice(userIndex, 1);
+    }
+
+    db.logAudit({
+      userId: user.id,
+      userName: user.name,
+      role: 'admin',
+      action: 'HARD_DELETE_WORKER',
+      details: `Admin permanently purged worker ${worker.name} (${worker.phone}). Reason: ${deletionReason}`,
+    });
+
+    db.save();
+    return res.json({
+      success: true,
+      message: `Worker ${worker.name} permanently deleted from database`,
+      isHardDeleted: true,
+    });
+  } else {
+    // Soft delete (mark status as DELETED)
+    worker.status = 'DELETED';
+    worker.deletedAt = now;
+    worker.deletedBy = user.id;
+    worker.deletedByName = user.name;
+    worker.deletionReason = deletionReason;
+
+    const linkedUser = db.getUsers().find((u) => u.id === worker.userId);
+    if (linkedUser) {
+      linkedUser.status = 'inactive';
+    }
+
+    db.logAudit({
+      userId: user.id,
+      userName: user.name,
+      role: 'admin',
+      action: 'DELETE_WORKER',
+      details: `Admin soft-deleted electrician ${worker.name} (${worker.phone}). Reason: ${deletionReason}`,
+    });
+
+    db.save();
+    return res.json({
+      success: true,
+      message: `Worker ${worker.name} deactivated and marked as deleted`,
+      worker,
+    });
+  }
+});
+
+// POST /api/workers/:id/restore (Admin only - restore soft-deleted worker)
+workerRouter.post('/:id/restore', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const workerId = req.params.id;
+
+  const workers = db.getWorkers();
+  const worker = workers.find((w) => w.id === workerId || w.userId === workerId);
+
+  if (!worker) {
+    return res.status(404).json({ error: 'Worker not found' });
+  }
+
+  worker.status = 'active';
+  delete (worker as any).deletedAt;
+  delete (worker as any).deletedBy;
+  delete (worker as any).deletedByName;
+  delete (worker as any).deletionReason;
+
+  const linkedUser = db.getUsers().find((u) => u.id === worker.userId);
+  if (linkedUser) {
+    linkedUser.status = 'active';
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'RESTORE_WORKER',
+    details: `Admin restored technician ${worker.name} to active duty`,
+  });
+
+  db.save();
+  return res.json({
+    success: true,
+    message: `Worker ${worker.name} successfully restored to active status`,
+    worker,
+  });
+});
+

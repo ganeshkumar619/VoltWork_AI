@@ -11,6 +11,7 @@ import {
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
 import { AIAnalysisCard } from '../../components/AIAnalysisCard.tsx';
@@ -31,7 +32,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
   const [category, setCategory] = useState('Fan Repair');
   const [problemDescription, setProblemDescription] = useState('');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'emergency'>('medium');
-  const [address, setAddress] = useState(customerProfile?.address || 'Chennai, Tamil Nadu');
+  const [address, setAddress] = useState(customerProfile?.address || '');
   const [latitude, setLatitude] = useState(customerProfile?.latitude || 13.0827);
   const [longitude, setLongitude] = useState(customerProfile?.longitude || 80.2707);
   const [preferredDate, setPreferredDate] = useState(new Date().toISOString().split('T')[0]);
@@ -41,22 +42,29 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
   // AI Diagnostic State
   const [aiAnalysis, setAiAnalysis] = useState<AIAnalysisResult | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
-  const [geoStatus, setGeoStatus] = useState<'idle' | 'detecting' | 'detected' | 'error'>('idle');
+  const [geoStatus, setGeoStatus] = useState<'idle' | 'detecting' | 'detected' | 'denied' | 'error'>('idle');
+  const [geoMessage, setGeoMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [formErrors, setFormErrors] = useState<{ [key: string]: string }>({});
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    apiRequest('/api/categories').then((cats) => {
-      if (Array.isArray(cats) && cats.length > 0) {
-        setCategories(cats);
-        setCategory(cats[0].name);
-      }
-    });
+    apiRequest('/api/categories')
+      .then((cats) => {
+        if (Array.isArray(cats) && cats.length > 0) {
+          setCategories(cats);
+          if (!category) {
+            setCategory(cats[0].name);
+          }
+        }
+      })
+      .catch((err) => console.error('Failed to load categories:', err));
   }, []);
 
   // Run AI Problem Analysis using server Gemini API
   const handleRunAiAnalysis = async () => {
     if (!problemDescription.trim()) {
+      setFormErrors((prev) => ({ ...prev, problemDescription: 'Please enter a description to run AI analysis' }));
       setErrorMsg('Please describe the electrical issue first to run AI diagnosis.');
       return;
     }
@@ -73,40 +81,64 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         }),
       });
 
-      setAiAnalysis(result);
-      if (result.serviceCategory) {
-        setCategory(result.serviceCategory);
-      }
-      if (result.priority) {
-        setPriority(result.priority);
+      if (result) {
+        setAiAnalysis(result);
+        const resolvedCategory = result.serviceCategory || result.category;
+        if (resolvedCategory) {
+          setCategory(resolvedCategory);
+        }
+        if (result.priority) {
+          const p = String(result.priority).toLowerCase();
+          if (['low', 'medium', 'high', 'emergency'].includes(p)) {
+            setPriority(p as any);
+          }
+        }
       }
     } catch (err: any) {
-      console.warn('AI analysis failed:', err);
+      console.log('AI analysis fetch fallback:', err);
     } finally {
       setAnalyzing(false);
     }
   };
 
+  // Web Geolocation API with error and permission handling
   const detectLocation = () => {
     if (!navigator.geolocation) {
       setGeoStatus('error');
+      setGeoMessage('Geolocation is not supported by your browser. Please enter address manually.');
       return;
     }
 
     setGeoStatus('detecting');
+    setGeoMessage('Locating your GPS coordinates...');
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setLatitude(Number(pos.coords.latitude.toFixed(6)));
-        setLongitude(Number(pos.coords.longitude.toFixed(6)));
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        setLatitude(lat);
+        setLongitude(lng);
         setGeoStatus('detected');
+        setGeoMessage(`GPS captured: ${lat}, ${lng}`);
+        if (!address) {
+          setAddress(`GPS Location (${lat}, ${lng}) - Chennai Area`);
+        }
       },
-      () => setGeoStatus('error'),
-      { timeout: 8000, enableHighAccuracy: true }
+      (err) => {
+        console.warn('Geolocation error:', err);
+        if (err.code === 1) {
+          setGeoStatus('denied');
+          setGeoMessage('Location access denied. Please type your service address below.');
+        } else {
+          setGeoStatus('error');
+          setGeoMessage('Unable to retrieve GPS coordinates. Please enter your address manually.');
+        }
+      },
+      { timeout: 10000, enableHighAccuracy: true }
     );
   };
 
   const handleAddSamplePhoto = () => {
-    // Add realistic electrical fault sample photo
     const samplePhotos = [
       'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500&auto=format&fit=crop&q=60',
       'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=500&auto=format&fit=crop&q=60',
@@ -116,10 +148,31 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
     setPhotos([...photos, pick]);
   };
 
+  // Comprehensive client-side validation
+  const validate = () => {
+    const errors: { [key: string]: string } = {};
+
+    if (!problemDescription || problemDescription.trim() === '') {
+      errors.problemDescription = 'Problem description is required (*)';
+    }
+
+    if (!category || category.trim() === '') {
+      errors.category = 'Service category is required (*)';
+    }
+
+    if (!address || address.trim() === '') {
+      errors.address = 'Service property address is required (*)';
+    }
+
+    setFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!problemDescription.trim()) {
-      setErrorMsg('Please provide a problem description.');
+
+    if (!validate()) {
+      setErrorMsg('Please correct the highlighted fields before submitting.');
       return;
     }
 
@@ -127,24 +180,31 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
     setErrorMsg('');
 
     try {
+      const payload = {
+        category,
+        description: problemDescription.trim(),
+        problemDescription: problemDescription.trim(),
+        priority,
+        address: address.trim(),
+        location: address.trim(),
+        latitude,
+        longitude,
+        preferredSchedule: `${preferredDate} ${preferredTime}`,
+        preferredDate,
+        customerPhotos: photos,
+        problemPhotoUrl: photos.length > 0 ? photos[0] : undefined,
+        aiAnalysis,
+      };
+
       const newJob = await apiRequest('/api/jobs', {
         method: 'POST',
-        body: JSON.stringify({
-          category,
-          problemDescription,
-          priority,
-          address,
-          latitude,
-          longitude,
-          preferredSchedule: `${preferredDate} ${preferredTime}`,
-          customerPhotos: photos,
-          aiAnalysis,
-        }),
+        body: JSON.stringify(payload),
       });
 
       onSuccess(newJob.id);
     } catch (err: any) {
-      setErrorMsg(err.message || 'Failed to submit service request');
+      console.error('Job submission failed:', err);
+      setErrorMsg(err.message || 'Failed to submit service request. Please check inputs.');
     } finally {
       setSubmitting(false);
     }
@@ -166,7 +226,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
 
       {errorMsg && (
         <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
+          <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -174,15 +234,31 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Category & Priority Grid */}
         <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4">
-          <h3 className="text-sm font-bold text-white">1. Service Category & Urgency</h3>
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <span>1. Service Category & Urgency</span>
+            <span className="text-rose-400 text-xs font-bold">*</span>
+          </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Electrical Category</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                Electrical Category <span className="text-rose-400">*</span>
+              </label>
               <select
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500"
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  if (formErrors.category) {
+                    setFormErrors((prev) => {
+                      const next = { ...prev };
+                      delete next.category;
+                      return next;
+                    });
+                  }
+                }}
+                className={`w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border ${
+                  formErrors.category ? 'border-rose-500 focus:border-rose-400' : 'border-zinc-800 focus:border-cyan-500'
+                } text-xs text-white focus:outline-none`}
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.name}>
@@ -190,10 +266,15 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
                   </option>
                 ))}
               </select>
+              {formErrors.category && (
+                <span className="text-rose-400 text-[11px] mt-1 block">{formErrors.category}</span>
+              )}
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Priority Level</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                Priority Level <span className="text-rose-400">*</span>
+              </label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as any)}
@@ -210,8 +291,11 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
 
         {/* Problem Description & AI Diagnosis Trigger */}
         <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">2. Problem Description & AI Technical Analysis</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <span>2. Problem Description & AI Technical Analysis</span>
+              <span className="text-rose-400 text-xs font-bold">*</span>
+            </h3>
             <button
               type="button"
               onClick={handleRunAiAnalysis}
@@ -232,10 +316,24 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
               rows={4}
               required
               value={problemDescription}
-              onChange={(e) => setProblemDescription(e.target.value)}
+              onChange={(e) => {
+                setProblemDescription(e.target.value);
+                if (formErrors.problemDescription) {
+                  setFormErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.problemDescription;
+                    return next;
+                  });
+                }
+              }}
               placeholder="Describe the issue clearly. E.g. Master bedroom ceiling fan running very slowly with humming sound, or MCB tripping immediately whenever the AC is turned on..."
-              className="w-full px-4 py-3 rounded-2xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500 leading-relaxed resize-none"
+              className={`w-full px-4 py-3 rounded-2xl bg-zinc-950 border ${
+                formErrors.problemDescription ? 'border-rose-500 focus:border-rose-400' : 'border-zinc-800 focus:border-cyan-500'
+              } text-xs text-white placeholder-zinc-500 focus:outline-none leading-relaxed resize-none`}
             />
+            {formErrors.problemDescription && (
+              <span className="text-rose-400 text-[11px] mt-1 block">{formErrors.problemDescription}</span>
+            )}
           </div>
 
           {/* Render Gemini AI Diagnostic card if generated */}
@@ -248,36 +346,72 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
 
         {/* Service Address & GPS Coordinates */}
         <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">3. Service Location & Schedule</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <span>3. Service Location & Schedule</span>
+              <span className="text-rose-400 text-xs font-bold">*</span>
+            </h3>
             <button
               type="button"
               onClick={detectLocation}
-              className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1"
+              className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 transition"
             >
               <Navigation className="w-3.5 h-3.5" />
               {geoStatus === 'detecting'
                 ? 'Detecting GPS...'
                 : geoStatus === 'detected'
-                ? 'GPS Coordinates Captured ✓'
-                : 'Auto-Detect Live GPS'}
+                ? 'GPS Captured ✓'
+                : 'Auto-Detect Live Location'}
             </button>
           </div>
 
+          {geoMessage && (
+            <div
+              className={`p-2.5 rounded-xl text-xs flex items-center gap-2 ${
+                geoStatus === 'detected'
+                  ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-amber-500/10 text-amber-300 border border-amber-500/30'
+              }`}
+            >
+              {geoStatus === 'detected' ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+              )}
+              <span>{geoMessage}</span>
+            </div>
+          )}
+
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Property Service Address</label>
+              <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
+                Property Service Address <span className="text-rose-400">*</span>
+              </label>
               <div className="relative">
                 <MapPin className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
                 <input
                   type="text"
                   required
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Door No, Street Name, Landmark, City"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500"
+                  onChange={(e) => {
+                    setAddress(e.target.value);
+                    if (formErrors.address) {
+                      setFormErrors((prev) => {
+                        const next = { ...prev };
+                        delete next.address;
+                        return next;
+                      });
+                    }
+                  }}
+                  placeholder="Door No, Street Name, Landmark, City (e.g. 14 Anna Salai, Guindy, Chennai)"
+                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border ${
+                    formErrors.address ? 'border-rose-500 focus:border-rose-400' : 'border-zinc-800 focus:border-cyan-500'
+                  } text-xs text-white focus:outline-none`}
                 />
               </div>
+              {formErrors.address && (
+                <span className="text-rose-400 text-[11px] mt-1 block">{formErrors.address}</span>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -360,7 +494,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
           <button
             type="submit"
             disabled={submitting}
-            className="px-8 py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-zinc-950 text-xs font-black shadow-xl shadow-cyan-500/25 transition flex items-center gap-2"
+            className="px-8 py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-zinc-950 text-xs font-black shadow-xl shadow-cyan-500/25 transition flex items-center gap-2 cursor-pointer"
           >
             {submitting ? (
               <span className="w-4 h-4 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
