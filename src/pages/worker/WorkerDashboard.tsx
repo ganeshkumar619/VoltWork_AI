@@ -62,9 +62,9 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
   const handleToggleAttendance = async () => {
     try {
       if (!isCheckedIn) {
-        // Check in
-        let lat = 13.0827;
-        let lng = 80.2707;
+        // Check in with Kovilpatti HQ default fallback coordinates
+        let lat = 9.1726;
+        let lng = 77.8711;
         if (navigator.geolocation) {
           navigator.geolocation.getCurrentPosition((p) => {
             lat = p.coords.latitude;
@@ -258,20 +258,8 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
                     </a>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-zinc-400">
-                    <span className="truncate max-w-[220px]">{job.address}</span>
-                    <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                        job.address || `${job.latitude},${job.longitude}`
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
-                      className="text-cyan-400 hover:underline flex items-center gap-1 font-semibold"
-                    >
-                      <MapPin className="w-3 h-3" />
-                      Navigate GPS
-                    </a>
+                  <div className="text-[11px] text-zinc-400">
+                    <span className="block truncate">{job.address}</span>
                   </div>
                 </div>
 

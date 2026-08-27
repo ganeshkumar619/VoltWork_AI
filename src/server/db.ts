@@ -17,6 +17,7 @@ import type {
   SMSLog,
   AuditLog,
   LocationTracking,
+  CompanySettings,
 } from '../types/index.ts';
 
 interface DatabaseSchema {
@@ -35,17 +36,56 @@ interface DatabaseSchema {
   smsLogs: SMSLog[];
   auditLogs: AuditLog[];
   locationTracking: LocationTracking[];
+  companySettings: CompanySettings;
 }
 
 const DB_DIR = path.resolve(process.cwd(), 'data');
 const DB_FILE = path.join(DB_DIR, 'voltwork.db.json');
 
-// Default electrical service categories with Tamil names and descriptions
+export const DEFAULT_COMPANY_SETTINGS: CompanySettings = {
+  name: 'VoltWork AI Electrical Services',
+  tagline: 'Smart Electrical Service & Diagnostics',
+  adminLocation: {
+    village: 'Mudukkumeendanpatti',
+    taluk: 'Kovilpatti',
+    district: 'Thoothukudi',
+    state: 'Tamilnadu',
+    pincode: '628716',
+    formattedAddress: 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716',
+    latitude: 9.17,
+    longitude: 77.87,
+  },
+  serviceArea: {
+    defaultLocation: 'Kovilpatti, Thoothukudi District, Tamilnadu - 628716',
+    district: 'Thoothukudi',
+    state: 'Tamilnadu',
+    primaryPincode: '628716',
+    serviceRadiusKm: 25,
+    serviceZones: [
+      '628716 (Mudukkumeendanpatti / HQ)',
+      '628501 (Kovilpatti Main)',
+      '628502 (Kovilpatti North / Industrial)',
+      '628503 (Kovilpatti East)',
+      '628720 (Kayathar Sub-Division)',
+      '628714 (Kadambur Zone)',
+      '628552 (Ilayarasanendal)',
+    ],
+  },
+  businessAddress: 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi District, Tamilnadu - 628716',
+  phone: '+91 98765 43210',
+  email: 'admin@voltwork.ai',
+  gstin: '33AAAAA0000A1Z5',
+  registrationNumber: 'TN-EL-2026-9941',
+  timezone: 'Asia/Kolkata',
+  timezoneOffset: 'UTC+5:30',
+  updatedAt: new Date().toISOString(),
+};
+
+// Default electrical service categories
 const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-fan',
     name: 'Fan Repair',
-    nameTa: 'மின்விசிறி பழுதுபார்ப்பு',
     requiredSkill: 'Fan Repair',
     defaultRefPrice: 350,
     description: 'Ceiling fan, exhaust fan, regulator replacement, bearing and winding fix',
@@ -54,7 +94,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-light',
     name: 'Light Repair',
-    nameTa: 'விளக்கு பழுதுபார்ப்பு',
     requiredSkill: 'Lighting',
     defaultRefPrice: 250,
     description: 'LED lights, tube lights, chandelier, panel lights, floodlight repair',
@@ -63,7 +102,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-switch',
     name: 'Switch Repair',
-    nameTa: 'சுவிட்ச் பழுதுபார்ப்பு',
     requiredSkill: 'Switchgear',
     defaultRefPrice: 200,
     description: 'Modular switch replacement, faulty switchboard, gang box inspection',
@@ -72,7 +110,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-socket',
     name: 'Socket Repair',
-    nameTa: 'சாக்கெட் பழுதுபார்ப்பு',
     requiredSkill: 'Switchgear',
     defaultRefPrice: 250,
     description: '16A power socket, 6A standard socket, earthing check, burnt pin fix',
@@ -81,7 +118,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-wiring',
     name: 'Wiring',
-    nameTa: 'மின் வயரிங்',
     requiredSkill: 'Wiring',
     defaultRefPrice: 1200,
     description: 'Complete home wiring, conduit wiring, short circuit isolation, re-wiring',
@@ -90,7 +126,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-mcb',
     name: 'MCB / DB',
-    nameTa: 'MCB / விநியோக பலகை',
     requiredSkill: 'MCB / DB',
     defaultRefPrice: 800,
     description: 'Distribution board overhaul, MCB tripping fix, RCCB / ELCB installation',
@@ -99,7 +134,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-motor',
     name: 'Motor',
-    nameTa: 'மின் மோட்டார்',
     requiredSkill: 'Motors',
     defaultRefPrice: 1500,
     description: 'Single/Three-phase motor starter, winding diagnosis, capacitor change',
@@ -108,7 +142,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-pump',
     name: 'Pump',
-    nameTa: 'பம்ப் பழுதுபார்ப்பு',
     requiredSkill: 'Motors',
     defaultRefPrice: 950,
     description: 'Submersible pump, borewell starter, monoblock water pump electricals',
@@ -117,7 +150,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-inverter',
     name: 'Inverter',
-    nameTa: 'இன்வெர்ட்டர் & பேட்டரி',
     requiredSkill: 'Inverter',
     defaultRefPrice: 850,
     description: 'Inverter home backup wiring, battery connection, changeover switch',
@@ -126,7 +158,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-appliance',
     name: 'Appliance Electrical Issue',
-    nameTa: 'சாதன மின் சிக்கல்',
     requiredSkill: 'Appliances',
     defaultRefPrice: 600,
     description: 'Geyser, heater, AC point electrical line, washing machine plug points',
@@ -135,7 +166,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-new-install',
     name: 'New Electrical Installation',
-    nameTa: 'புதிய மின் நிறுவல்',
     requiredSkill: 'Wiring',
     defaultRefPrice: 3500,
     description: 'Full house electrification, meter box connection, earthing rod setup',
@@ -144,7 +174,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-emergency',
     name: 'Emergency',
-    nameTa: 'அவசர மின் சேவை',
     requiredSkill: 'Emergency',
     defaultRefPrice: 1000,
     description: 'Electrical fire sparks, total power blackout, neutral wire break',
@@ -153,7 +182,6 @@ const DEFAULT_CATEGORIES: ServiceCategory[] = [
   {
     id: 'cat-other',
     name: 'Other',
-    nameTa: 'மற்றவை',
     requiredSkill: 'General',
     defaultRefPrice: 400,
     description: 'General electrical inspection, energy audit, miscellaneous repairs',
@@ -208,6 +236,7 @@ class Database {
     smsLogs: [],
     auditLogs: [],
     locationTracking: [],
+    companySettings: { ...DEFAULT_COMPANY_SETTINGS },
   };
 
   private isLoaded = false;
@@ -239,21 +268,53 @@ class Database {
       this.save();
     }
 
-    // Ensure admin exists
-    const adminExists = this.data.users?.some((u) => u.role === 'admin');
-    if (!adminExists) {
+    // Ensure admin exists and has updated Mudukkumeendanpatti location details
+    const adminUser = this.data.users?.find((u) => u.role === 'admin');
+    if (!adminUser) {
       const defaultAdmin: User & { passwordHash: string } = {
         id: 'usr-admin-01',
         name: 'Master Electrician & Admin',
         email: 'admin@voltwork.ai',
         phone: '+91 98765 43210',
         role: 'admin',
+        address: 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716',
+        location: 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716',
+        village: 'Mudukkumeendanpatti',
+        taluk: 'Kovilpatti',
+        district: 'Thoothukudi',
+        state: 'Tamilnadu',
+        pincode: '628716',
+        latitude: 9.17,
+        longitude: 77.87,
         createdAt: new Date().toISOString(),
         status: 'active',
+        temporaryPassword: true,
         passwordHash: hashPassword('admin123'),
       } as any;
       this.data.users.push(defaultAdmin);
       this.save();
+    } else {
+      // Ensure admin's location is up to date
+      adminUser.address = 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716';
+      adminUser.location = 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716';
+      adminUser.village = 'Mudukkumeendanpatti';
+      adminUser.taluk = 'Kovilpatti';
+      adminUser.district = 'Thoothukudi';
+      adminUser.state = 'Tamilnadu';
+      adminUser.pincode = '628716';
+      adminUser.latitude = 9.17;
+      adminUser.longitude = 77.87;
+    }
+
+    // Ensure companySettings exists
+    if (!this.data.companySettings || !this.data.companySettings.adminLocation) {
+      this.data.companySettings = { ...DEFAULT_COMPANY_SETTINGS };
+      this.save();
+    } else {
+      // Synchronize latest location details
+      this.data.companySettings.adminLocation = { ...DEFAULT_COMPANY_SETTINGS.adminLocation };
+      this.data.companySettings.serviceArea = { ...DEFAULT_COMPANY_SETTINGS.serviceArea };
+      this.data.companySettings.businessAddress = DEFAULT_COMPANY_SETTINGS.businessAddress;
     }
 
     this.isLoaded = true;
@@ -266,8 +327,18 @@ class Database {
       email: 'admin@voltwork.ai',
       phone: '+91 98765 43210',
       role: 'admin',
+      address: 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716',
+      location: 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716',
+      village: 'Mudukkumeendanpatti',
+      taluk: 'Kovilpatti',
+      district: 'Thoothukudi',
+      state: 'Tamilnadu',
+      pincode: '628716',
+      latitude: 9.17,
+      longitude: 77.87,
       createdAt: new Date().toISOString(),
       status: 'active',
+      temporaryPassword: true,
       passwordHash: hashPassword('admin123'),
     } as any;
 
@@ -287,6 +358,7 @@ class Database {
       smsLogs: [],
       auditLogs: [],
       locationTracking: [],
+      companySettings: { ...DEFAULT_COMPANY_SETTINGS },
     };
     this.save();
   }
@@ -342,6 +414,164 @@ class Database {
   public getAuditLogs() {
     return this.data.auditLogs;
   }
+
+  // --- Permanent Database Deletion Methods (Hard Delete, No Soft Delete, Cascades All Related) ---
+
+  public permanentDeleteJob(jobId: string): boolean {
+    const jobIdx = this.data.jobs.findIndex((j) => j.id === jobId);
+    if (jobIdx === -1) return false;
+
+    // 1. Remove job
+    this.data.jobs.splice(jobIdx, 1);
+
+    // 2. Cascade delete materials
+    this.data.jobMaterials = this.data.jobMaterials.filter((m) => m.jobId !== jobId);
+
+    // 3. Cascade delete status history
+    this.data.jobStatusHistory = this.data.jobStatusHistory.filter((h) => h.jobId !== jobId);
+
+    // 4. Cascade delete invoices
+    this.data.invoices = this.data.invoices.filter((inv) => inv.jobId !== jobId && inv.id !== jobId);
+
+    // 5. Cascade delete payments
+    this.data.payments = this.data.payments.filter((p) => p.jobId !== jobId && p.invoiceId !== jobId);
+
+    // 6. Cascade delete notifications
+    this.data.notifications = this.data.notifications.filter((n) => n.jobId !== jobId);
+
+    // 7. Cascade delete sms logs
+    this.data.smsLogs = this.data.smsLogs.filter((s) => s.jobId !== jobId);
+
+    // 8. Cascade delete location tracking
+    if (this.data.locationTracking) {
+      this.data.locationTracking = this.data.locationTracking.filter((l) => l.jobId !== jobId);
+    }
+
+    this.save();
+    return true;
+  }
+
+  public permanentDeleteMessage(messageId: string): boolean {
+    let found = false;
+
+    // Check notifications
+    const notifIdx = this.data.notifications.findIndex((n) => n.id === messageId);
+    if (notifIdx !== -1) {
+      this.data.notifications.splice(notifIdx, 1);
+      found = true;
+    }
+
+    // Check SMS logs
+    const smsIdx = this.data.smsLogs.findIndex((s) => s.id === messageId);
+    if (smsIdx !== -1) {
+      this.data.smsLogs.splice(smsIdx, 1);
+      found = true;
+    }
+
+    if (found) {
+      this.save();
+    }
+    return found;
+  }
+
+  public permanentDeleteWorker(workerId: string): boolean {
+    const workerIdx = this.data.workers.findIndex((w) => w.id === workerId || w.userId === workerId);
+    if (workerIdx === -1) return false;
+
+    const worker = this.data.workers[workerIdx];
+    const targetUserId = worker.userId || worker.id;
+    const targetWorkerId = worker.id;
+
+    // 1. Remove from workers
+    this.data.workers.splice(workerIdx, 1);
+
+    // 2. Remove user auth record
+    const userIdx = this.data.users.findIndex((u) => u.id === targetUserId || u.id === targetWorkerId);
+    if (userIdx !== -1) {
+      this.data.users.splice(userIdx, 1);
+    }
+
+    // 3. Cascade delete attendance
+    this.data.attendance = this.data.attendance.filter((a) => a.workerId !== targetWorkerId && a.workerId !== targetUserId);
+
+    // 4. Cascade delete salary records
+    this.data.salaryRecords = this.data.salaryRecords.filter((s) => s.workerId !== targetWorkerId && s.workerId !== targetUserId);
+
+    // 5. Cascade delete location tracking
+    if (this.data.locationTracking) {
+      this.data.locationTracking = this.data.locationTracking.filter((l) => l.workerId !== targetWorkerId && l.workerId !== targetUserId);
+    }
+
+    // 6. Cascade delete worker notifications
+    this.data.notifications = this.data.notifications.filter((n) => n.userId !== targetUserId && n.userId !== targetWorkerId);
+
+    // 7. Unassign from any jobs
+    this.data.jobs.forEach((j) => {
+      if (j.assignedWorkerId === targetWorkerId || j.assignedWorkerId === targetUserId) {
+        delete (j as any).assignedWorkerId;
+        delete (j as any).assignedWorkerName;
+        delete (j as any).assignedWorkerPhone;
+        if (['ASSIGNED', 'ACCEPTED', 'ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(j.status)) {
+          j.status = 'REQUESTED';
+        }
+      }
+    });
+
+    this.save();
+    return true;
+  }
+
+  public permanentDeleteBill(billId: string): boolean {
+    let found = false;
+
+    // Check invoices
+    const invIdx = this.data.invoices.findIndex((inv) => inv.id === billId || inv.jobId === billId);
+    if (invIdx !== -1) {
+      const inv = this.data.invoices[invIdx];
+      const associatedJobId = inv.jobId;
+      this.data.invoices.splice(invIdx, 1);
+      found = true;
+
+      // Delete associated payments
+      this.data.payments = this.data.payments.filter((p) => p.invoiceId !== inv.id && p.jobId !== associatedJobId && p.id !== billId);
+
+      // Reset job billing status if job still exists
+      const job = this.data.jobs.find((j) => j.id === associatedJobId);
+      if (job) {
+        job.paymentStatus = 'pending';
+        if (job.status === 'PAID') {
+          job.status = 'ADMIN_VERIFIED';
+        }
+      }
+    }
+
+    // Check payments if deleted directly by payment ID
+    const payIdx = this.data.payments.findIndex((p) => p.id === billId);
+    if (payIdx !== -1) {
+      const pay = this.data.payments[payIdx];
+      this.data.payments.splice(payIdx, 1);
+      found = true;
+
+      // If associated invoice exists and has no remaining payments, mark invoice pending
+      const remainingPay = this.data.payments.filter((p) => p.invoiceId === pay.invoiceId);
+      if (remainingPay.length === 0) {
+        const inv = this.data.invoices.find((i) => i.id === pay.invoiceId || i.jobId === pay.jobId);
+        if (inv) {
+          inv.status = 'pending';
+        }
+        const job = this.data.jobs.find((j) => j.id === pay.jobId);
+        if (job && job.paymentStatus === 'paid') {
+          job.paymentStatus = 'pending';
+          job.status = 'ADMIN_VERIFIED';
+        }
+      }
+    }
+
+    if (found) {
+      this.save();
+    }
+    return found;
+  }
   public getLocationTracking() {
     if (!this.data.locationTracking) {
       this.data.locationTracking = [];
@@ -358,6 +588,48 @@ class Database {
     this.getLocationTracking().push(item);
     this.save();
     return item;
+  }
+
+  public getCompanySettings(): CompanySettings {
+    if (!this.data.companySettings || !this.data.companySettings.adminLocation) {
+      this.data.companySettings = { ...DEFAULT_COMPANY_SETTINGS };
+      this.save();
+    }
+    return this.data.companySettings;
+  }
+
+  public updateCompanySettings(updates: Partial<CompanySettings>): CompanySettings {
+    const current = this.getCompanySettings();
+    this.data.companySettings = {
+      ...current,
+      ...updates,
+      adminLocation: {
+        ...current.adminLocation,
+        ...(updates.adminLocation || {}),
+      },
+      serviceArea: {
+        ...current.serviceArea,
+        ...(updates.serviceArea || {}),
+      },
+      updatedAt: new Date().toISOString(),
+    };
+
+    // Keep admin user location synced if changed
+    const adminUser = this.data.users?.find((u) => u.role === 'admin');
+    if (adminUser && this.data.companySettings.adminLocation) {
+      adminUser.address = this.data.companySettings.adminLocation.formattedAddress;
+      adminUser.location = this.data.companySettings.adminLocation.formattedAddress;
+      adminUser.village = this.data.companySettings.adminLocation.village;
+      adminUser.taluk = this.data.companySettings.adminLocation.taluk;
+      adminUser.district = this.data.companySettings.adminLocation.district;
+      adminUser.state = this.data.companySettings.adminLocation.state;
+      adminUser.pincode = this.data.companySettings.adminLocation.pincode;
+      adminUser.latitude = this.data.companySettings.adminLocation.latitude;
+      adminUser.longitude = this.data.companySettings.adminLocation.longitude;
+    }
+
+    this.save();
+    return this.data.companySettings;
   }
 
   // Helpers

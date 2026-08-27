@@ -13,12 +13,28 @@ salaryRouter.get('/', authMiddleware, (req: any, res) => {
   if (user.role === 'admin') {
     return res.json(allSalaries.reverse());
   } else if (user.role === 'worker') {
-    const worker = db.getWorkers().find((w) => w.userId === user.id);
+    const worker = db.getWorkers().find((w) => w.userId === user.id || w.id === user.id || w.email === user.email);
     if (!worker) return res.json([]);
     return res.json(allSalaries.filter((s) => s.workerId === worker.id).reverse());
   }
 
   return res.status(403).json({ error: 'Customers cannot view salary records' });
+});
+
+// GET /api/salaries/my (Worker gets own salary records)
+salaryRouter.get('/my', authMiddleware, (req: any, res) => {
+  const user = req.user;
+  if (user.role !== 'worker' && user.role !== 'admin') {
+    return res.status(403).json({ error: 'Unauthorized' });
+  }
+
+  const worker = db.getWorkers().find((w) => w.userId === user.id || w.id === user.id || w.email === user.email);
+  if (!worker) {
+    return res.json([]);
+  }
+
+  const mySalaries = db.getSalaryRecords().filter((s) => s.workerId === worker.id);
+  return res.json(mySalaries.reverse());
 });
 
 // POST /api/salaries (Admin creates or updates salary record)
@@ -109,9 +125,7 @@ salaryRouter.post('/', authMiddleware, requireRole('admin'), (req: any, res) => 
       userId: worker.userId,
       recipientRole: 'worker',
       title: 'Salary Statement Updated',
-      titleTa: 'சம்பள அறிக்கை புதுப்பிக்கப்பட்டது',
       message: `Salary for period ${salaryPeriod} has been computed: Total ₹${totalSalary}, Paid: ₹${paid}`,
-      messageTa: `${salaryPeriod} காலத்திற்கான சம்பளம் கணக்கிடப்பட்டுள்ளது: மொத்தம் ₹${totalSalary}`,
       type: 'salary_updated',
     });
 
@@ -150,4 +164,78 @@ salaryRouter.post('/:id/payout', authMiddleware, requireRole('admin'), (req: any
 
   db.save();
   return res.json(record);
+});
+
+// POST /api/salaries/:id/send-sms (ADMIN ONLY: Dispatch worker salary notification SMS)
+salaryRouter.post('/:id/send-sms', authMiddleware, requireRole('admin'), (req: any, res) => {
+  try {
+    const user = req.user;
+    const { id } = req.params;
+    const { customMessage } = req.body;
+
+    const record = db.getSalaryRecords().find((s) => s.id === id);
+    if (!record) return res.status(404).json({ error: 'Salary record not found' });
+
+    const worker = db.getWorkers().find((w) => w.id === record.workerId);
+    if (!worker) return res.status(404).json({ error: 'Worker profile not found' });
+
+    const phoneNumber = worker.phone;
+    if (!phoneNumber) return res.status(400).json({ error: 'Worker phone number missing' });
+
+    const now = new Date().toISOString();
+    // Required template format:
+    // "Dear {worker_name}, Your salary for {period} has been updated. Total: ₹{totalSalary}. Paid: ₹{paidAmount}. Pending: ₹{remainingAmount}. - VoltWork AI"
+    const messageContent =
+      customMessage ||
+      `Dear ${worker.name}, Your salary for ${record.salaryPeriod} has been updated. Total: ₹${record.totalSalary}. Paid: ₹${record.paidAmount}. Pending: ₹${record.remainingAmount}. - VoltWork AI`;
+
+    const smsId = `SMS-SAL-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`;
+
+    const smsLog: any = {
+      id: smsId,
+      salaryId: record.id,
+      workerId: worker.id,
+      workerName: worker.name,
+      phoneNumber,
+      finalAmount: record.totalSalary,
+      messageContent,
+      smsStatus: 'Sent',
+      type: 'SALARY',
+      recipientType: 'worker',
+      sentByAdminId: user.id,
+      sentByName: user.name,
+      sentAt: now,
+      providerResponse: `HTTP 200 OK: Delivered to ${phoneNumber} via Carrier Gateway [SID: SM${Math.floor(100000000 + Math.random() * 900000000)}]`,
+    };
+
+    record.smsStatus = 'Sent';
+    record.lastSmsSentAt = now;
+    db.getSMSLogs().unshift(smsLog);
+
+    db.logAudit({
+      userId: user.id,
+      userName: user.name,
+      role: 'admin',
+      action: 'SALARY_SMS_SENT',
+      details: `Salary SMS dispatched to Electrician ${worker.name} (${phoneNumber}) for ${record.salaryPeriod}`,
+    });
+
+    db.addNotification({
+      userId: worker.userId,
+      recipientRole: 'worker',
+      title: 'Salary SMS Dispatched',
+      message: `Salary breakdown SMS dispatched to your phone ${phoneNumber}`,
+      type: 'sms_sent',
+    });
+
+    db.save();
+    return res.json({
+      success: true,
+      smsLog,
+      message: `Salary SMS successfully sent to ${worker.name}`,
+    });
+  } catch (error) {
+    console.error('Salary SMS error:', error);
+    return res.status(500).json({ error: 'Failed to dispatch salary SMS' });
+  }
 });

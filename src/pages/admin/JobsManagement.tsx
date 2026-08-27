@@ -12,51 +12,48 @@ import {
   UserCheck,
   RefreshCw,
   Trash2,
-  RotateCcw,
   CheckSquare,
   Square,
   AlertTriangle,
-  Eye,
-  EyeOff,
-  ShieldAlert,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
 import { StatusBadge, PriorityBadge } from '../../components/StatusBadge.tsx';
-import { formatCurrency, formatDateTime, formatDate } from '../../lib/formatters.ts';
-import { ConfirmDeleteModal, DeleteConfirmOptions } from '../../components/ConfirmDeleteModal.tsx';
+import { formatCurrency, formatDateTime } from '../../lib/formatters.ts';
+import { PermanentDeleteModal } from '../../components/PermanentDeleteModal.tsx';
 import { useToast } from '../../components/ToastNotification.tsx';
 import type { Job, JobStatus, JobPriority } from '../../types/index.ts';
-import { useI18n } from '../../lib/i18n.tsx';
+import { useAuth } from '../../lib/auth.tsx';
 
 interface JobsManagementProps {
   onSelectJob: (jobId: string) => void;
 }
 
 export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) => {
-  const { t } = useI18n();
-  const { showToast } = useToast();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
+  const { toast } = useToast();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
-  const [showDeleted, setShowDeleted] = useState(true);
 
   // Multi-selection state for bulk delete
   const [selectedJobIds, setSelectedJobIds] = useState<string[]>([]);
 
-  // Deletion modals
+  // Permanent Delete Modal state
   const [jobToDelete, setJobToDelete] = useState<Job | null>(null);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
 
   const fetchJobs = async () => {
     setLoading(true);
     try {
-      const data = await apiRequest('/api/jobs?includeDeleted=true');
+      const data = await apiRequest('/api/jobs');
       setJobs(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error('Failed to fetch jobs:', err);
-      showToast('Failed to load service jobs list', 'error');
+      console.error('Failed to fetch history records:', err);
+      toast.error('Failed to load history records');
     } finally {
       setLoading(false);
     }
@@ -66,85 +63,34 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
     fetchJobs();
   }, []);
 
-  const isJobDeleted = (job: Job) => {
-    return Boolean(job.isDeleted);
-  };
-
-  const isOlderThanSevenYears = (createdAtStr?: string) => {
-    if (!createdAtStr) return false;
-    const created = new Date(createdAtStr).getTime();
-    if (isNaN(created)) return false;
-    const sevenYearsMs = 7 * 365.25 * 24 * 60 * 60 * 1000;
-    return Date.now() - created > sevenYearsMs;
-  };
-
-  const handleDeleteSingleJob = async (options: DeleteConfirmOptions) => {
-    if (!jobToDelete) return;
-
-    const res = await apiRequest(`/api/jobs/${jobToDelete.id}`, {
-      method: 'DELETE',
-      body: JSON.stringify(options),
-    });
-
-    if (res.isHardDeleted) {
-      showToast(`Job record ${jobToDelete.id} permanently removed`, 'success', 'Purged');
-    } else {
-      showToast(`Job record ${jobToDelete.id} soft-deleted`, 'success', 'Record Deleted');
-    }
-
-    setJobToDelete(null);
-    setSelectedJobIds((prev) => prev.filter((id) => id !== jobToDelete.id));
-    fetchJobs();
-  };
-
-  const handleRestoreJob = async (job: Job) => {
+  const handlePermanentDelete = async (job: Job) => {
     try {
-      await apiRequest(`/api/jobs/${job.id}/restore`, {
-        method: 'POST',
+      await apiRequest(`/api/history/${job.id}`, {
+        method: 'DELETE',
       });
-      showToast(`Job record ${job.id} restored`, 'success', 'Job Restored');
+      toast.success('history permanently deleted');
+      setJobToDelete(null);
+      setSelectedJobIds((prev) => prev.filter((id) => id !== job.id));
       fetchJobs();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to restore job', 'error');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete history');
     }
   };
 
-  const handleBulkDelete = async (options: DeleteConfirmOptions) => {
-    if (selectedJobIds.length === 0) return;
-
-    const res = await apiRequest('/api/jobs/bulk-delete', {
-      method: 'POST',
-      body: JSON.stringify({
-        jobIds: selectedJobIds,
-        reason: options.reason,
-        hardDelete: options.hardDelete,
-      }),
-    });
-
-    showToast(
-      res.message || `Deleted ${res.deletedCount || selectedJobIds.length} history records`,
-      'success',
-      'Bulk Deletion'
-    );
-
-    setShowBulkDeleteModal(false);
-    setSelectedJobIds([]);
-    fetchJobs();
-  };
-
-  const handleBulkRestore = async () => {
+  const handleBulkPermanentDelete = async () => {
     if (selectedJobIds.length === 0) return;
 
     try {
-      const res = await apiRequest('/api/jobs/bulk-restore', {
+      await apiRequest('/api/jobs/bulk-delete', {
         method: 'POST',
         body: JSON.stringify({ jobIds: selectedJobIds }),
       });
-      showToast(res.message || `Restored ${res.restoredCount} history records`, 'success', 'Bulk Restore');
+      toast.success('history permanently deleted');
+      setShowBulkDeleteModal(false);
       setSelectedJobIds([]);
       fetchJobs();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to restore records', 'error');
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete history');
     }
   };
 
@@ -156,40 +102,17 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
   };
 
   const filteredJobs = jobs.filter((job) => {
-    const isDel = isJobDeleted(job);
-
-    if (!showDeleted && isDel) return false;
-
     const q = searchQuery.toLowerCase();
-    const matchesQuery =
+    const matchesSearch =
       job.id.toLowerCase().includes(q) ||
       job.customerName.toLowerCase().includes(q) ||
       job.customerPhone.includes(q) ||
-      job.address.toLowerCase().includes(q) ||
       job.category.toLowerCase().includes(q) ||
-      (job.assignedWorkerName && job.assignedWorkerName.toLowerCase().includes(q));
+      job.address.toLowerCase().includes(q);
 
-    if (!matchesQuery) return false;
-
-    if (statusFilter !== 'all') {
-      if (statusFilter === 'deleted') {
-        if (!isDel) return false;
-      } else if (statusFilter === 'pending') {
-        if (isDel || !['REQUESTED', 'AI_ANALYSIS', 'ASSIGNED'].includes(job.status)) return false;
-      } else if (statusFilter === 'active') {
-        if (isDel || !['ACCEPTED', 'ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(job.status)) return false;
-      } else if (statusFilter === 'review') {
-        if (isDel || !['COMPLETED', 'WAITING_FOR_ADMIN_VERIFICATION'].includes(job.status)) return false;
-      } else if (statusFilter === 'closed') {
-        if (isDel || !['ADMIN_VERIFIED', 'PAYMENT_PENDING', 'PAID', 'CLOSED'].includes(job.status)) return false;
-      } else if (job.status !== statusFilter) {
-        return false;
-      }
-    }
-
-    if (priorityFilter !== 'all' && job.priority !== priorityFilter) {
-      return false;
-    }
+    if (!matchesSearch) return false;
+    if (statusFilter !== 'all' && job.status !== statusFilter) return false;
+    if (priorityFilter !== 'all' && job.priority !== priorityFilter) return false;
 
     return true;
   });
@@ -202,7 +125,6 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
     }
   };
 
-  const deletedCount = jobs.filter(isJobDeleted).length;
   const allFilteredSelected = filteredJobs.length > 0 && selectedJobIds.length === filteredJobs.length;
 
   return (
@@ -210,92 +132,87 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white">Electrical Jobs & Service History</h1>
+          <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
+            <Briefcase className="w-7 h-7 text-cyan-400" />
+            Service History & Work Orders
+          </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Dispatch, track, verify, delete, and audit all client electrical service operations
+            Track, assign, inspect, and manage electrical service jobs across the field
           </p>
         </div>
 
-        <button
-          onClick={fetchJobs}
-          disabled={loading}
-          className="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 transition"
-          title="Refresh"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={fetchJobs}
+            disabled={loading}
+            className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition disabled:opacity-50"
+            title="Refresh list"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
       </div>
 
-      {/* Filter & Search Bar */}
-      <div className="p-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-3">
-        <div className="flex flex-col sm:flex-row items-center gap-3">
-          <div className="relative flex-1 w-full">
-            <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by Job ID, customer, mobile, technician, category..."
-              className="w-full pl-10 pr-4 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
-            />
-          </div>
-
-          <div className="flex items-center gap-3 self-end sm:self-center">
-            <select
-              value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-zinc-300 focus:outline-none focus:border-cyan-500"
-            >
-              <option value="all">All Priorities</option>
-              <option value="emergency">⚡ Emergency</option>
-              <option value="high">High Priority</option>
-              <option value="medium">Medium Priority</option>
-              <option value="low">Low Priority</option>
-            </select>
-
-            {/* Show Deleted Toggle */}
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-300 select-none bg-zinc-950 px-3.5 py-2 rounded-xl border border-zinc-800 hover:border-zinc-700 transition">
-              <input
-                type="checkbox"
-                checked={showDeleted}
-                onChange={(e) => setShowDeleted(e.target.checked)}
-                className="rounded border-zinc-700 text-rose-500 focus:ring-rose-500 w-4 h-4 bg-zinc-900"
-              />
-              <span className="flex items-center gap-1.5">
-                {showDeleted ? <Eye className="w-3.5 h-3.5 text-zinc-400" /> : <EyeOff className="w-3.5 h-3.5 text-zinc-500" />}
-                Show Deleted ({deletedCount})
-              </span>
-            </label>
-          </div>
+      {/* Filters Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* Search */}
+        <div className="relative lg:col-span-2">
+          <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
+          <input
+            id="input-search-history"
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by Job ID, customer name, phone number, category..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
+          />
         </div>
 
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
-          {[
-            { id: 'all', label: `All Jobs (${jobs.length})` },
-            { id: 'pending', label: 'Pending Dispatch' },
-            { id: 'active', label: 'Active on Field' },
-            { id: 'review', label: 'Needs Verification' },
-            { id: 'closed', label: 'Verified & Paid' },
-            { id: 'deleted', label: `Deleted History (${deletedCount})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setStatusFilter(tab.id)}
-              className={`px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition ${
-                statusFilter === tab.id
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                  : 'bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800/80'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        {/* Status Filter */}
+        <div className="relative">
+          <Filter className="w-3.5 h-3.5 text-zinc-500 absolute left-3.5 top-3" />
+          <select
+            id="select-status-filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500 appearance-none cursor-pointer"
+          >
+            <option value="all">All Statuses</option>
+            <option value="REQUESTED">Requested</option>
+            <option value="ASSIGNED">Assigned</option>
+            <option value="ACCEPTED">Accepted</option>
+            <option value="ON_THE_WAY">On The Way</option>
+            <option value="REACHED">Reached</option>
+            <option value="WORK_STARTED">Work Started</option>
+            <option value="WORK_COMPLETED">Work Completed</option>
+            <option value="WAITING_FOR_ADMIN_VERIFICATION">Waiting Verification</option>
+            <option value="ADMIN_VERIFIED">Admin Verified</option>
+            <option value="PAID">Paid / Completed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </div>
+
+        {/* Priority Filter */}
+        <div className="relative">
+          <Zap className="w-3.5 h-3.5 text-zinc-500 absolute left-3.5 top-3" />
+          <select
+            id="select-priority-filter"
+            value={priorityFilter}
+            onChange={(e) => setPriorityFilter(e.target.value)}
+            className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500 appearance-none cursor-pointer"
+          >
+            <option value="all">All Priorities</option>
+            <option value="LOW">Low Priority</option>
+            <option value="MEDIUM">Medium Priority</option>
+            <option value="HIGH">High Priority</option>
+            <option value="EMERGENCY">Emergency (1hr)</option>
+          </select>
         </div>
       </div>
 
       {/* Bulk Action Toolbar (When 1+ items selected) */}
-      {selectedJobIds.length > 0 && (
+      {selectedJobIds.length > 0 && isAdmin && (
         <div className="p-3.5 rounded-2xl bg-zinc-900 border border-rose-500/40 shadow-2xl flex flex-wrap items-center justify-between gap-3 text-xs animate-in slide-in-from-top-2">
           <div className="flex items-center gap-2">
             <div className="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold font-mono">
@@ -306,21 +223,14 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
 
           <div className="flex items-center gap-2.5">
             <button
-              type="button"
-              onClick={handleBulkRestore}
-              className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-bold transition flex items-center gap-1.5 active:scale-95"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Restore Selected
-            </button>
-
-            <button
+              id="btn-bulk-delete"
               type="button"
               onClick={() => setShowBulkDeleteModal(true)}
               className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex items-center gap-1.5 shadow-lg shadow-rose-600/30 active:scale-95"
+              title="Permanently delete"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Delete {selectedJobIds.length} Records
+              Delete {selectedJobIds.length} Records Permanently
             </button>
 
             <button
@@ -334,26 +244,28 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
         </div>
       )}
 
-      {/* Jobs Table */}
+      {/* History Records Table */}
       <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-950/60 text-zinc-400 font-medium">
-                <th className="py-3.5 px-4 w-10 text-center">
-                  <button
-                    type="button"
-                    onClick={toggleSelectAll}
-                    className="text-zinc-400 hover:text-white transition"
-                    title={allFilteredSelected ? 'Deselect all' : 'Select all'}
-                  >
-                    {allFilteredSelected ? (
-                      <CheckSquare className="w-4 h-4 text-cyan-400" />
-                    ) : (
-                      <Square className="w-4 h-4" />
-                    )}
-                  </button>
-                </th>
+                {isAdmin && (
+                  <th className="py-3.5 px-4 w-10 text-center">
+                    <button
+                      type="button"
+                      onClick={toggleSelectAll}
+                      className="text-zinc-400 hover:text-white transition"
+                      title={allFilteredSelected ? 'Deselect all' : 'Select all'}
+                    >
+                      {allFilteredSelected ? (
+                        <CheckSquare className="w-4 h-4 text-cyan-400" />
+                      ) : (
+                        <Square className="w-4 h-4" />
+                      )}
+                    </button>
+                  </th>
+                )}
                 <th className="py-3.5 px-4">Job ID</th>
                 <th className="py-3.5 px-4">Customer & Location</th>
                 <th className="py-3.5 px-4">Service Category</th>
@@ -367,48 +279,41 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
             <tbody className="divide-y divide-zinc-800/50">
               {filteredJobs.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-zinc-500">
-                    No matching service jobs or history records found.
+                  <td colSpan={isAdmin ? 9 : 8} className="py-12 text-center text-zinc-500">
+                    No matching service history records found.
                   </td>
                 </tr>
               ) : (
                 filteredJobs.map((job) => {
-                  const isDel = isJobDeleted(job);
                   const isSelected = selectedJobIds.includes(job.id);
-                  const isLocked = isOlderThanSevenYears(job.createdAt);
 
                   return (
                     <tr
                       key={job.id}
                       onClick={() => onSelectJob(job.id)}
                       className={`hover:bg-zinc-800/40 cursor-pointer transition ${
-                        isDel ? 'bg-zinc-950/40 opacity-75' : isSelected ? 'bg-cyan-500/10' : ''
+                        isSelected ? 'bg-cyan-500/10' : ''
                       }`}
                     >
-                      <td className="py-3.5 px-4 text-center" onClick={(e) => toggleSelectJob(job.id, e)}>
-                        <button type="button" className="text-zinc-400 hover:text-white transition">
-                          {isSelected ? (
-                            <CheckSquare className="w-4 h-4 text-cyan-400" />
-                          ) : (
-                            <Square className="w-4 h-4" />
-                          )}
-                        </button>
-                      </td>
+                      {isAdmin && (
+                        <td className="py-3.5 px-4 text-center" onClick={(e) => toggleSelectJob(job.id, e)}>
+                          <button type="button" className="text-zinc-400 hover:text-white transition">
+                            {isSelected ? (
+                              <CheckSquare className="w-4 h-4 text-cyan-400" />
+                            ) : (
+                              <Square className="w-4 h-4" />
+                            )}
+                          </button>
+                        </td>
+                      )}
 
                       <td className="py-3.5 px-4">
-                        <span className={`font-mono font-bold ${isDel ? 'text-zinc-500 line-through' : 'text-cyan-400'}`}>
-                          {job.id}
-                        </span>
+                        <span className="font-mono font-bold text-cyan-400">{job.id}</span>
                         <span className="text-[10px] text-zinc-500 block">{formatDateTime(job.createdAt)}</span>
-                        {isDel && job.deletedAt && (
-                          <span className="text-[9px] text-rose-400/90 block">Deleted: {formatDate(job.deletedAt)}</span>
-                        )}
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <div className={`font-semibold ${isDel ? 'text-zinc-400 line-through' : 'text-white'}`}>
-                          {job.customerName}
-                        </div>
+                        <div className="font-semibold text-white">{job.customerName}</div>
                         <div className="text-[10px] text-zinc-400 flex items-center gap-1">
                           <Phone className="w-3 h-3 text-zinc-500" />
                           {job.customerPhone}
@@ -428,13 +333,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                       </td>
 
                       <td className="py-3.5 px-4">
-                        {isDel ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-rose-950 text-rose-300 border border-rose-800">
-                            DELETED
-                          </span>
-                        ) : (
-                          <StatusBadge status={job.status} size="sm" />
-                        )}
+                        <StatusBadge status={job.status} size="sm" />
                       </td>
 
                       <td className="py-3.5 px-4">
@@ -468,21 +367,15 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                             Inspect
                           </button>
 
-                          {isDel ? (
+                          {/* Only ADMIN can see delete button */}
+                          {isAdmin && (
                             <button
-                              type="button"
-                              onClick={() => handleRestoreJob(job)}
-                              className="p-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 transition"
-                              title="Restore service history record"
-                            >
-                              <RotateCcw className="w-3.5 h-3.5" />
-                            </button>
-                          ) : (
-                            <button
+                              id={`btn-delete-history-${job.id}`}
                               type="button"
                               onClick={() => setJobToDelete(job)}
                               className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 text-rose-400 hover:text-white transition"
-                              title="Delete history record"
+                              title="Permanently delete"
+                              aria-label="Permanently delete"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -498,20 +391,14 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
         </div>
       </div>
 
-      {/* Delete Single Job Modal */}
+      {/* Delete Single History Modal */}
       {jobToDelete && (
-        <ConfirmDeleteModal
+        <PermanentDeleteModal
           isOpen={Boolean(jobToDelete)}
           onClose={() => setJobToDelete(null)}
-          onConfirm={handleDeleteSingleJob}
-          title={`Delete Service History ${jobToDelete.id}?`}
+          onConfirm={() => handlePermanentDelete(jobToDelete)}
+          itemType="history record"
           itemName={jobToDelete.id}
-          itemType="history"
-          blockingWarning={
-            isOlderThanSevenYears(jobToDelete.createdAt)
-              ? 'Cannot delete service history record older than 7 years due to statutory tax audit compliance rules.'
-              : null
-          }
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -519,16 +406,12 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                 <span className="font-mono font-bold text-cyan-400">{jobToDelete.id}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Category:</span>
+                <span className="text-zinc-400">Service Category:</span>
                 <span className="text-white font-semibold">{jobToDelete.category}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-400">Customer:</span>
                 <span className="text-zinc-200">{jobToDelete.customerName} ({jobToDelete.customerPhone})</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Status:</span>
-                <span className="text-zinc-300 uppercase font-semibold">{jobToDelete.status}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-400">Final Bill:</span>
@@ -541,30 +424,23 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
 
       {/* Bulk Delete Modal */}
       {showBulkDeleteModal && (
-        <ConfirmDeleteModal
+        <PermanentDeleteModal
           isOpen={showBulkDeleteModal}
           onClose={() => setShowBulkDeleteModal(false)}
-          onConfirm={handleBulkDelete}
-          title={`Bulk Delete ${selectedJobIds.length} History Records?`}
-          itemName={`${selectedJobIds.length} Selected Records`}
-          itemType="bulk_history"
-          isBulk={true}
-          itemCount={selectedJobIds.length}
+          onConfirm={handleBulkPermanentDelete}
+          itemType={`${selectedJobIds.length} history records`}
+          itemName={`${selectedJobIds.length} items`}
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Total Records:</span>
-                <span className="font-bold text-rose-400">{selectedJobIds.length} items</span>
+                <span className="text-zinc-400">Total Count:</span>
+                <span className="font-bold text-rose-400">{selectedJobIds.length} records</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-zinc-400">Target IDs:</span>
-                <span className="font-mono text-zinc-300 truncate max-w-[280px]">
+                <span className="font-mono text-zinc-300 truncate max-w-[260px]">
                   {selectedJobIds.slice(0, 5).join(', ')}{selectedJobIds.length > 5 ? ` +${selectedJobIds.length - 5} more` : ''}
                 </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-zinc-400">7-Year Retention:</span>
-                <span className="text-zinc-400 text-[11px]">Any records older than 7 years will be automatically protected & skipped.</span>
               </div>
             </div>
           }

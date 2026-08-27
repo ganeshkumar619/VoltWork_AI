@@ -27,6 +27,8 @@ export const SalaryManagement: React.FC = () => {
   const [payoutRecord, setPayoutRecord] = useState<SalaryRecord | null>(null);
   const [payoutAmount, setPayoutAmount] = useState<number>(0);
   const [payoutMethod, setPayoutMethod] = useState('bank_transfer');
+  const [sendingSmsId, setSendingSmsId] = useState<string | null>(null);
+  const [smsFeedback, setSmsFeedback] = useState<string | null>(null);
 
   // New/Edit Record Form State
   const [formData, setFormData] = useState({
@@ -99,6 +101,24 @@ export const SalaryManagement: React.FC = () => {
     }
   };
 
+  const handleSendSalarySMS = async (salaryId: string, workerName: string) => {
+    setSendingSmsId(salaryId);
+    setSmsFeedback(null);
+    try {
+      const res = await apiRequest(`/api/salaries/${salaryId}/send-sms`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+      });
+      setSmsFeedback(`SMS sent to ${workerName}: ${res.message || 'Delivered'}`);
+      fetchData();
+      setTimeout(() => setSmsFeedback(null), 4000);
+    } catch (err: any) {
+      setSmsFeedback(`Failed to send SMS: ${err.message}`);
+    } finally {
+      setSendingSmsId(null);
+    }
+  };
+
   const totalDisbursed = salaries.reduce((s, r) => s + (r.paidAmount || 0), 0);
   const totalPending = salaries.reduce((s, r) => s + (r.remainingAmount || 0), 0);
 
@@ -145,6 +165,14 @@ export const SalaryManagement: React.FC = () => {
         </div>
       </div>
 
+      {/* SMS Feedback Alert */}
+      {smsFeedback && (
+        <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs flex items-center gap-2 animate-in fade-in duration-200">
+          <Send className="w-4 h-4 text-cyan-400 shrink-0" />
+          <span>{smsFeedback}</span>
+        </div>
+      )}
+
       {/* Salaries Table */}
       <div className="rounded-2xl bg-zinc-900/80 border border-zinc-800 overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
@@ -160,13 +188,14 @@ export const SalaryManagement: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Total Computed</th>
                 <th className="py-3.5 px-4 text-right">Paid Amount</th>
                 <th className="py-3.5 px-4 text-center">Status</th>
-                <th className="py-3.5 px-4 text-center">Action</th>
+                <th className="py-3.5 px-4 text-center">SMS Alert</th>
+                <th className="py-3.5 px-4 text-center">Payout</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/50">
               {salaries.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="py-12 text-center text-zinc-500">
+                  <td colSpan={11} className="py-12 text-center text-zinc-500">
                     No salary records created yet. Click "Create / Compute Salary" above.
                   </td>
                 </tr>
@@ -217,15 +246,42 @@ export const SalaryManagement: React.FC = () => {
                     </td>
 
                     <td className="py-3.5 px-4 text-center">
+                      <div className="flex items-center justify-center gap-1.5">
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-mono ${
+                            s.smsStatus === 'Sent'
+                              ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                              : 'bg-zinc-800 text-zinc-400 border border-zinc-700'
+                          }`}
+                        >
+                          {s.smsStatus === 'Sent' ? 'Sent ✓' : 'Pending'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleSendSalarySMS(s.id, s.workerName)}
+                          disabled={sendingSmsId === s.id}
+                          title="Send official SMS breakdown to worker"
+                          className="p-1.5 rounded-lg bg-zinc-800 hover:bg-cyan-500/20 text-zinc-300 hover:text-cyan-300 border border-zinc-700 hover:border-cyan-500/30 transition disabled:opacity-50 cursor-pointer"
+                        >
+                          {sendingSmsId === s.id ? (
+                            <span className="w-3 h-3 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin block" />
+                          ) : (
+                            <Send className="w-3 h-3" />
+                          )}
+                        </button>
+                      </div>
+                    </td>
+
+                    <td className="py-3.5 px-4 text-center">
                       {s.remainingAmount > 0 ? (
                         <button
                           onClick={() => {
                             setPayoutRecord(s);
                             setPayoutAmount(s.remainingAmount);
                           }}
-                          className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold border border-cyan-500/40 transition flex items-center gap-1 mx-auto"
+                          className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold border border-cyan-500/40 transition flex items-center gap-1 mx-auto cursor-pointer"
                         >
-                          <Send className="w-3 h-3" />
+                          <CreditCard className="w-3 h-3" />
                           Pay ₹{s.remainingAmount}
                         </button>
                       ) : (

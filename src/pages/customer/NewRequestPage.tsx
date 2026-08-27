@@ -33,8 +33,8 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
   const [problemDescription, setProblemDescription] = useState('');
   const [priority, setPriority] = useState<'low' | 'medium' | 'high' | 'emergency'>('medium');
   const [address, setAddress] = useState(customerProfile?.address || '');
-  const [latitude, setLatitude] = useState(customerProfile?.latitude || 13.0827);
-  const [longitude, setLongitude] = useState(customerProfile?.longitude || 80.2707);
+  const [latitude, setLatitude] = useState(customerProfile?.latitude || 9.17);
+  const [longitude, setLongitude] = useState(customerProfile?.longitude || 77.87);
   const [preferredDate, setPreferredDate] = useState(new Date().toISOString().split('T')[0]);
   const [preferredTime, setPreferredTime] = useState('10:00 AM');
   const [photos, setPhotos] = useState<string[]>([]);
@@ -121,7 +121,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         setGeoStatus('detected');
         setGeoMessage(`GPS captured: ${lat}, ${lng}`);
         if (!address) {
-          setAddress(`GPS Location (${lat}, ${lng}) - Chennai Area`);
+          setAddress(`GPS Location (${lat}, ${lng}) - Kovilpatti & Surrounding Area`);
         }
       },
       (err) => {
@@ -382,6 +382,51 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
             </div>
           )}
 
+          {/* Quick Area Presets */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">Quick Fill:</span>
+            <button
+              type="button"
+              onClick={() => {
+                setLatitude(9.1726);
+                setLongitude(77.8711);
+                setAddress('Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716');
+                setGeoStatus('detected');
+                setGeoMessage('GPS location set to Mudukkumeendanpatti HQ ✓');
+                if (formErrors.address) {
+                  setFormErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.address;
+                    return next;
+                  });
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-[11px] text-cyan-300 font-bold transition cursor-pointer"
+            >
+              ⚡ Mudukkumeendanpatti HQ (628716)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLatitude(9.1712);
+                setLongitude(77.8707);
+                setAddress('Bazaar Street, Kovilpatti, Thoothukudi District, Tamilnadu - 628501');
+                setGeoStatus('detected');
+                setGeoMessage('GPS location set to Kovilpatti Main ✓');
+                if (formErrors.address) {
+                  setFormErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.address;
+                    return next;
+                  });
+                }
+              }}
+              className="px-2.5 py-1 rounded-lg bg-blue-950/80 hover:bg-blue-900 border border-blue-500/40 text-[11px] text-blue-300 font-bold transition cursor-pointer"
+            >
+              ⚡ Kovilpatti Town (628501)
+            </button>
+          </div>
+
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
@@ -403,7 +448,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
                       });
                     }
                   }}
-                  placeholder="Door No, Street Name, Landmark, City (e.g. 14 Anna Salai, Guindy, Chennai)"
+                  placeholder="Door No, Street Name, Landmark (e.g. Main Road, Mudukkumeendanpatti, Kovilpatti)"
                   className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border ${
                     formErrors.address ? 'border-rose-500 focus:border-rose-400' : 'border-zinc-800 focus:border-cyan-500'
                   } text-xs text-white focus:outline-none`}

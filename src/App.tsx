@@ -7,6 +7,7 @@ import { ElectricBg } from './components/ElectricBg.tsx';
 import { ShieldCheck, Shield, User, Wrench, AlertCircle } from 'lucide-react';
 import { RoleSelectModal } from './components/RoleSelectModal.tsx';
 import { ToastProvider } from './components/ToastNotification.tsx';
+import { AdminChangePasswordModal } from './components/AdminChangePasswordModal.tsx';
 
 // Public Auth Pages
 import { LandingPage } from './pages/LandingPage.tsx';
@@ -35,15 +36,17 @@ import { CustomerDashboard } from './pages/customer/CustomerDashboard.tsx';
 import { NewRequestPage } from './pages/customer/NewRequestPage.tsx';
 import { JobDetailCustomer } from './pages/customer/JobDetailCustomer.tsx';
 import { CustomerHistoryPage } from './pages/customer/CustomerHistoryPage.tsx';
+import { CustomerProfilePage } from './pages/customer/CustomerProfilePage.tsx';
 
 // Worker Pages
 import { WorkerDashboard } from './pages/worker/WorkerDashboard.tsx';
 import { JobDetailWorker } from './pages/worker/JobDetailWorker.tsx';
 import { WorkerAttendancePage } from './pages/worker/WorkerAttendancePage.tsx';
 import { WorkerSalaryPage } from './pages/worker/WorkerSalaryPage.tsx';
+import { WorkerProfilePage } from './pages/worker/WorkerProfilePage.tsx';
 
 const AppContent: React.FC = () => {
-  const { user, login } = useAuth();
+  const { user, login, mustChangePassword } = useAuth();
   const { t } = useI18n();
 
   // Navigation State parsed from initial URL
@@ -152,14 +155,40 @@ const AppContent: React.FC = () => {
   const handleTabSelection = (tab: string) => {
     setSelectedJobId(null);
     if (!user) {
-      if (tab === 'login') {
+      if (tab === 'login' || tab === 'roles' || tab === 'access') {
         setRoleModalOpen(true);
       } else if (tab === 'register') {
         navigateTo('register');
-      } else if (tab === 'landing') {
+      } else if (tab === 'landing' || tab === 'home' || tab === '/') {
         navigateTo('landing');
-      } else if (tab === 'roles') {
-        setRoleModalOpen(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (tab === 'platform' || tab === 'features') {
+        if (currentView !== 'landing') {
+          navigateTo('landing');
+          setTimeout(() => {
+            document.getElementById('platform')?.scrollIntoView({ behavior: 'smooth' });
+          }, 100);
+        } else {
+          document.getElementById('platform')?.scrollIntoView({ behavior: 'smooth' });
+        }
+      } else if (tab === 'workflow') {
+        if (currentView !== 'landing') {
+          navigateTo('landing');
+          setTimeout(() => {
+            document.getElementById('workflow')?.scrollIntoView({ behavior: 'smooth' });
+          }, 100);
+        } else {
+          document.getElementById('workflow')?.scrollIntoView({ behavior: 'smooth' });
+        }
+      } else if (tab === 'coverage' || tab === 'pricing') {
+        if (currentView !== 'landing') {
+          navigateTo('landing');
+          setTimeout(() => {
+            document.getElementById('coverage')?.scrollIntoView({ behavior: 'smooth' });
+          }, 100);
+        } else {
+          document.getElementById('coverage')?.scrollIntoView({ behavior: 'smooth' });
+        }
       }
     } else {
       setActiveTab(tab);
@@ -171,10 +200,25 @@ const AppContent: React.FC = () => {
     if (page === 'admin/login' || page === 'admin_login') navigateTo('admin_login');
     else if (page === 'customer/login' || page === 'customer_login') navigateTo('customer_login');
     else if (page === 'worker/login' || page === 'worker_login') navigateTo('worker_login');
-    else if (page === 'login') setRoleModalOpen(true);
-    else if (page === 'register') navigateTo('register');
-    else if (page === 'landing') navigateTo('landing');
-    else navigateTo(page);
+    else if (page === 'login' || page === 'roles' || page === 'access') setRoleModalOpen(true);
+    else if (page === 'register' || page === 'customer/register') navigateTo('register');
+    else if (page === 'landing' || page === '/' || page === 'home') navigateTo('landing');
+    else if (page === 'platform' || page === 'features') {
+      navigateTo('landing');
+      setTimeout(() => {
+        document.getElementById('platform')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else if (page === 'workflow') {
+      navigateTo('landing');
+      setTimeout(() => {
+        document.getElementById('workflow')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else if (page === 'coverage') {
+      navigateTo('landing');
+      setTimeout(() => {
+        document.getElementById('coverage')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else navigateTo(page);
   };
 
   return (
@@ -192,6 +236,12 @@ const AppContent: React.FC = () => {
           else if (role === 'customer') navigateTo('customer_login');
           else if (role === 'worker') navigateTo('worker_login');
         }}
+      />
+
+      {/* Mandatory Admin Password Change Modal */}
+      <AdminChangePasswordModal
+        isOpen={Boolean(user?.role === 'admin' && mustChangePassword)}
+        isMandatory={true}
       />
 
       {/* Main Top Navigation Bar */}
@@ -323,6 +373,7 @@ const AppContent: React.FC = () => {
                       {activeTab === 'history' && (
                         <CustomerHistoryPage onSelectJob={handleSelectJob} />
                       )}
+                      {activeTab === 'profile' && <CustomerProfilePage />}
                     </>
                   )}
                 </div>
@@ -343,6 +394,7 @@ const AppContent: React.FC = () => {
                       )}
                       {activeTab === 'attendance' && <WorkerAttendancePage />}
                       {activeTab === 'salary' && <WorkerSalaryPage />}
+                      {activeTab === 'profile' && <WorkerProfilePage />}
                     </>
                   )}
                 </div>

@@ -1,15 +1,17 @@
 const TOKEN_KEY = 'voltwork_auth_token';
 
 export function getAuthToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  return localStorage.getItem(TOKEN_KEY) || localStorage.getItem('voltwork_token');
 }
 
 export function setAuthToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem('voltwork_token', token);
 }
 
 export function clearAuthToken() {
   localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem('voltwork_token');
 }
 
 export async function apiRequest<T = any>(

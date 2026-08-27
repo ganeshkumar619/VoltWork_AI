@@ -150,9 +150,7 @@ billingRouter.post('/record-payment', authMiddleware, (req: any, res) => {
     db.addNotification({
       recipientRole: 'admin',
       title: 'Payment Received',
-      titleTa: 'கட்டணம் பெறப்பட்டது',
       message: `Received ₹${payAmount} for Job ${job.id} (${job.customerName})`,
-      messageTa: `பணி ${job.id} க்கு ₹${payAmount} பெறப்பட்டது (${job.customerName})`,
       jobId: job.id,
       type: 'payment_received',
     });
@@ -161,9 +159,7 @@ billingRouter.post('/record-payment', authMiddleware, (req: any, res) => {
     db.addNotification({
       recipientRole: 'customer',
       title: 'Payment Successful',
-      titleTa: 'கட்டணம் வெற்றிகரமானது',
       message: `Your payment of ₹${payAmount} for ${job.category} (${job.id}) has been recorded. Receipt is ready.`,
-      messageTa: `உங்கள் ${job.category} (${job.id}) பணிக்கான ₹${payAmount} கட்டணம் பெறப்பட்டது.`,
       jobId: job.id,
       type: 'payment_received',
     });
@@ -195,4 +191,79 @@ billingRouter.get('/payments', authMiddleware, (req: any, res) => {
   }
 
   return res.status(403).json({ error: 'Access denied' });
+});
+
+// DELETE /api/billing/:id (Admin only - Permanent Hard Delete of bill/invoice/payment)
+billingRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const id = req.params.id;
+
+  const deleted = db.permanentDeleteBill(id);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Bill not found' });
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'HARD_DELETE_BILL',
+    details: `Admin permanently deleted bill record ${id} from database`,
+  });
+
+  return res.json({
+    success: true,
+    message: 'bills permanently deleted',
+    id,
+  });
+});
+
+// DELETE /api/billing/invoices/:id (Alias)
+billingRouter.delete('/invoices/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const id = req.params.id;
+
+  const deleted = db.permanentDeleteBill(id);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Bill not found' });
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'HARD_DELETE_BILL',
+    details: `Admin permanently deleted bill invoice ${id} from database`,
+  });
+
+  return res.json({
+    success: true,
+    message: 'bills permanently deleted',
+    id,
+  });
+});
+
+// DELETE /api/billing/payments/:id (Alias)
+billingRouter.delete('/payments/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const id = req.params.id;
+
+  const deleted = db.permanentDeleteBill(id);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Payment record not found' });
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'HARD_DELETE_BILL',
+    details: `Admin permanently deleted payment transaction ${id} from database`,
+  });
+
+  return res.json({
+    success: true,
+    message: 'bills permanently deleted',
+    id,
+  });
 });

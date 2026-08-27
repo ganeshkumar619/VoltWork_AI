@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db } from '../db.ts';
-import { authMiddleware } from './auth.ts';
+import { authMiddleware, requireRole } from './auth.ts';
 
 export const notificationRouter = Router();
 
@@ -42,3 +42,29 @@ notificationRouter.put('/read-all', authMiddleware, (req: any, res) => {
   db.save();
   return res.json({ success: true });
 });
+
+// DELETE /api/notifications/:id (Admin only - Permanent Hard Delete)
+notificationRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
+  const user = req.user;
+  const id = req.params.id;
+
+  const deleted = db.permanentDeleteMessage(id);
+  if (!deleted) {
+    return res.status(404).json({ error: 'Message not found' });
+  }
+
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'HARD_DELETE_MESSAGE',
+    details: `Admin permanently deleted notification ${id} from database`,
+  });
+
+  return res.json({
+    success: true,
+    message: 'messages permanently deleted',
+    id,
+  });
+});
+

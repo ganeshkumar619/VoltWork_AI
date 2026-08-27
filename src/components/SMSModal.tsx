@@ -12,7 +12,7 @@ interface SMSModalProps {
 }
 
 export const SMSModal: React.FC<SMSModalProps> = ({ isOpen, onClose, job, onSmsSent }) => {
-  const defaultMessage = `VoltWork AI Alert: Dear ${job.customerName}, your electrical service for ${job.category} (Job: ${job.id}) is complete. Admin approved final bill: ${formatCurrency(job.finalAmount || 0)}. View invoice & pay online in your customer portal. Thank you!`;
+  const defaultMessage = `VoltWork AI (Mudukkumeendanpatti, Kovilpatti - 628716): Dear ${job.customerName}, your electrical service for ${job.category} (Job: ${job.id}) is complete. Admin approved final bill: ${formatCurrency(job.finalAmount || 0)}. View invoice & pay online in your portal. Helpline: +91 98765 43210. Thank you!`;
 
   const [message, setMessage] = useState(defaultMessage);
   const [loading, setLoading] = useState(false);

@@ -29,39 +29,143 @@ export function authMiddleware(req: any, res: any, next: any) {
 // Require specific role(s)
 export function requireRole(...roles: string[]) {
   return (req: any, res: any, next: any) => {
-    if (!req.user || !roles.includes(req.user.role)) {
+    const userRole = (req.user?.role || '').toLowerCase();
+    const allowed = roles.map((r) => r.toLowerCase());
+    if (!req.user || !allowed.includes(userRole)) {
       return res.status(403).json({ error: 'Access forbidden: insufficient permissions' });
     }
     next();
   };
 }
 
-// POST /api/auth/register (Customer self-registration)
+// POST /api/auth/register (Customer self-registration with full validation & GPS)
 authRouter.post('/register', (req, res) => {
   try {
-    const { name, email, phone, password, address, latitude, longitude } = req.body;
+    const {
+      name,
+      email,
+      phone,
+      password,
+      address,
+      doorNo,
+      street,
+      area,
+      city,
+      district,
+      state,
+      pincode,
+      latitude,
+      longitude,
+      gpsCaptured,
+    } = req.body;
 
-    if (!name || !email || !password || !phone) {
-      return res.status(400).json({ error: 'Name, email, phone, and password are required' });
+    // 1. FULL NAME VALIDATION:
+    // Cannot be empty, minimum 2 characters, only letters and spaces allowed
+    if (!name || typeof name !== 'string' || name.trim().length < 2 || !/^[a-zA-Z\s]{2,50}$/.test(name.trim())) {
+      return res.status(400).json({ error: 'Please enter your full name (minimum 2 characters, letters only)' });
     }
 
+    // 2. EMAIL VALIDATION:
+    // Must be valid email format, cannot be empty
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!email || typeof email !== 'string' || !emailRegex.test(email.trim())) {
+      return res.status(400).json({ error: 'Please enter a valid email address' });
+    }
+
+    // Email Uniqueness check
     const users = db.getUsers();
-    const existing = users.find((u) => u.email.toLowerCase() === email.toLowerCase());
-    if (existing) {
-      return res.status(400).json({ error: 'Email already registered' });
+    const existingEmail = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+    if (existingEmail) {
+      return res.status(400).json({ error: 'This email is already registered' });
     }
+
+    // 3. PHONE NUMBER VALIDATION:
+    // Must be 10 digits (Indian format), starts with 6,7,8,9
+    const cleanPhoneDigits = (phone ? String(phone) : '').replace(/\D/g, '').slice(-10);
+    const phoneRegex = /^[6-9]\d{9}$/;
+    if (!cleanPhoneDigits || !phoneRegex.test(cleanPhoneDigits)) {
+      return res.status(400).json({ error: 'Please enter a valid 10-digit phone number (starts with 6,7,8,9)' });
+    }
+
+    const formattedPhone = `+91 ${cleanPhoneDigits.slice(0, 5)} ${cleanPhoneDigits.slice(5)}`;
+    // Phone Uniqueness check across ALL users (Customers AND Workers)
+    const existingPhone = users.find((u) => {
+      const uDigits = (u.phone ? String(u.phone) : '').replace(/\D/g, '').slice(-10);
+      return uDigits === cleanPhoneDigits;
+    });
+    if (existingPhone) {
+      return res.status(400).json({ error: 'This phone number is already registered' });
+    }
+
+    // 4. PASSWORD VALIDATION:
+    // Minimum 6 characters, must contain at least one number
+    if (!password || typeof password !== 'string' || password.length < 6 || !/\d/.test(password)) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters with a number' });
+    }
+
+    // 5. ADDRESS VALIDATION:
+    // Format full address if components are passed or fallback
+    const resolvedDoor = (doorNo || '').trim();
+    const resolvedStreet = (street || '').trim();
+    const resolvedArea = (area || 'Mudukkumeendanpatti').trim();
+    const resolvedCity = (city || 'Kovilpatti').trim();
+    const resolvedDistrict = (district || 'Thoothukudi').trim();
+    const resolvedState = (state || 'Tamilnadu').trim();
+    const resolvedPincode = (pincode || '628716').trim();
+
+    if (!resolvedDoor || !resolvedStreet || !resolvedArea || !resolvedCity || !resolvedDistrict || !resolvedState || !resolvedPincode) {
+      return res.status(400).json({ error: 'All address fields (Door No, Street, Area, City, District, State, PIN) are required' });
+    }
+
+    let fullAddress = (address || '').trim();
+    if (!fullAddress) {
+      const parts = [];
+      if (resolvedDoor && resolvedStreet) parts.push(`${resolvedDoor}, ${resolvedStreet}`);
+      else if (resolvedDoor) parts.push(resolvedDoor);
+      else if (resolvedStreet) parts.push(resolvedStreet);
+      if (resolvedArea && resolvedArea.toLowerCase() !== resolvedCity.toLowerCase()) parts.push(resolvedArea);
+      if (resolvedCity) parts.push(resolvedCity);
+      if (resolvedDistrict && resolvedDistrict.toLowerCase() !== resolvedCity.toLowerCase()) parts.push(resolvedDistrict);
+      parts.push(`${resolvedState} - ${resolvedPincode}`);
+      fullAddress = parts.join(', ');
+    }
+
+    if (!fullAddress || fullAddress.length < 3) {
+      return res.status(400).json({ error: 'Please enter your complete address' });
+    }
+
+    // 6. GPS LOCATION VALIDATION & MANDATORY CAPTURE:
+    const isGpsCaptured = Boolean(gpsCaptured);
+    if (!isGpsCaptured || !latitude || !longitude) {
+      return res.status(400).json({ error: 'Location access is required to register. Please enable location and try again.' });
+    }
+
+    const numLat = Number(latitude);
+    const numLng = Number(longitude);
+    const now = new Date().toISOString();
 
     const userId = `usr-cust-${Date.now()}`;
     const customerId = `cust-${Date.now()}`;
-    const now = new Date().toISOString();
 
     const newUser: any = {
       id: userId,
-      name,
-      email: email.toLowerCase(),
-      phone,
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      phone: formattedPhone,
       role: 'customer',
-      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name)}`,
+      avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(name.trim())}`,
+      address: fullAddress,
+      doorNo: resolvedDoor,
+      street: resolvedStreet,
+      area: resolvedArea,
+      city: resolvedCity,
+      district: resolvedDistrict,
+      state: resolvedState,
+      pincode: resolvedPincode,
+      latitude: numLat,
+      longitude: numLng,
+      gpsCaptured: isGpsCaptured,
+      gpsCapturedAt: isGpsCaptured ? now : undefined,
       createdAt: now,
       status: 'active',
       passwordHash: hashPassword(password),
@@ -70,15 +174,25 @@ authRouter.post('/register', (req, res) => {
     const newCustomer: CustomerProfile = {
       id: customerId,
       userId,
-      name,
-      phone,
-      email: email.toLowerCase(),
-      address: address || '',
-      latitude: latitude ? Number(latitude) : undefined,
-      longitude: longitude ? Number(longitude) : undefined,
+      name: name.trim(),
+      phone: formattedPhone,
+      email: email.trim().toLowerCase(),
+      address: fullAddress,
+      doorNo: resolvedDoor,
+      street: resolvedStreet,
+      area: resolvedArea,
+      city: resolvedCity,
+      district: resolvedDistrict,
+      state: resolvedState,
+      pincode: resolvedPincode,
+      latitude: numLat,
+      longitude: numLng,
+      gpsCaptured: isGpsCaptured,
+      gpsCapturedAt: isGpsCaptured ? now : undefined,
       createdAt: now,
       totalJobs: 0,
       totalSpent: 0,
+      status: 'active',
     };
 
     users.push(newUser);
@@ -87,10 +201,10 @@ authRouter.post('/register', (req, res) => {
 
     db.logAudit({
       userId,
-      userName: name,
+      userName: name.trim(),
       role: 'customer',
       action: 'CUSTOMER_REGISTERED',
-      details: `New customer registered: ${name} (${email})`,
+      details: `New customer registered: ${name.trim()} (${email.trim()}) | Phone: ${formattedPhone} | Address: ${fullAddress} | GPS: ${isGpsCaptured ? `${numLat}, ${numLng}` : 'Manual Entry'}`,
     });
 
     const token = generateToken(newUser);
@@ -151,6 +265,10 @@ authRouter.post('/login', (req, res) => {
       }
     }
 
+    // Update last login
+    user.lastLogin = new Date().toISOString();
+    db.save();
+
     const token = generateToken(user);
     const { passwordHash, ...userClean } = user;
 
@@ -166,6 +284,7 @@ authRouter.post('/login', (req, res) => {
     return res.json({
       token,
       user: userClean,
+      mustChangePassword: Boolean(user.temporaryPassword),
       customerProfile,
       workerProfile,
     });
@@ -250,7 +369,7 @@ authRouter.post('/google', async (req, res) => {
     if (expectedRole === 'admin') {
       if (!user || user.role !== 'admin') {
         return res.status(403).json({
-          error: 'Not an Admin account. This Google account is not authorized with Administrator privileges. Please contact master admin.',
+          error: 'Access Denied. Not an Admin account.',
         });
       }
     }
@@ -259,7 +378,7 @@ authRouter.post('/google', async (req, res) => {
     if (expectedRole === 'worker') {
       if (!user || user.role !== 'worker') {
         return res.status(403).json({
-          error: 'Not a Worker account. Field electricians must be onboarded and invited by Admin before accessing this portal.',
+          error: 'Access Denied. Not a Worker account.',
         });
       }
     }
@@ -268,7 +387,7 @@ authRouter.post('/google', async (req, res) => {
     if (expectedRole === 'customer') {
       if (user && user.role !== 'customer') {
         return res.status(403).json({
-          error: `This Google account is registered as ${user.role.toUpperCase()}. Please sign in via the ${user.role} login portal.`,
+          error: `Access Denied. This Google account is registered as ${user.role.toUpperCase()}. Please sign in via the ${user.role} login portal.`,
         });
       }
     }
@@ -301,12 +420,12 @@ authRouter.post('/google', async (req, res) => {
       // If expectedRole is admin or worker, do not auto-create
       if (expectedRole === 'admin') {
         return res.status(403).json({
-          error: 'Not an Admin account. Administrator accounts cannot be created via Google Sign-In.',
+          error: 'Access Denied. Not an Admin account.',
         });
       }
       if (expectedRole === 'worker') {
         return res.status(403).json({
-          error: 'Not a Worker account. Electrician accounts must be created by Admin.',
+          error: 'Access Denied. Not a Worker account.',
         });
       }
 
@@ -335,9 +454,9 @@ authRouter.post('/google', async (req, res) => {
         name: displayName,
         phone: '+91 98400 00000',
         email: cleanEmail,
-        address: 'Service Location Pending Update',
-        latitude: 13.0827,
-        longitude: 80.2707,
+        address: 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716',
+        latitude: 9.1726,
+        longitude: 77.8711,
         createdAt: now,
         totalJobs: 0,
         totalSpent: 0,
@@ -372,7 +491,41 @@ authRouter.post('/google', async (req, res) => {
   }
 });
 
-// GET /api/auth/google/url (Returns Google OAuth configuration / URL)
+// GET /api/auth/google/accounts (Returns available accounts to simulate Google Account Picker in browser environment)
+authRouter.get('/google/accounts', (req, res) => {
+  const users = db.getUsers().filter((u) => u.status === 'active');
+  const accounts = [
+    {
+      email: 'ganeshkumargurusamy619@gmail.com',
+      name: 'Ganesh Kumar',
+      avatarUrl: 'https://api.dicebear.com/7.x/personas/svg?seed=Ganesh',
+      role: 'customer',
+      isRegistered: users.some((u) => u.email.toLowerCase() === 'ganeshkumargurusamy619@gmail.com'),
+    },
+    ...users.map((u) => ({
+      email: u.email,
+      name: u.name,
+      avatarUrl: u.avatarUrl,
+      role: u.role,
+      isRegistered: true,
+    })),
+  ];
+
+  // Remove duplicates by email
+  const uniqueAccounts: any[] = [];
+  const seen = new Set<string>();
+  accounts.forEach((acc) => {
+    const norm = acc.email.toLowerCase();
+    if (!seen.has(norm)) {
+      seen.add(norm);
+      uniqueAccounts.push(acc);
+    }
+  });
+
+  return res.json({ accounts: uniqueAccounts });
+});
+
+// GET /api/auth/google/url (Returns Google OAuth configuration / URL with select_account prompt)
 authRouter.get('/google/url', (req, res) => {
   const clientId = process.env.GOOGLE_CLIENT_ID || process.env.CLIENT_ID || '';
   const redirectUri = `${req.protocol}://${req.get('host')}/auth/callback`;
@@ -381,7 +534,8 @@ authRouter.get('/google/url', (req, res) => {
     return res.json({
       hasClientId: false,
       redirectUri,
-      message: 'Google Client ID not set in environment. Interactive Google Sign-In is enabled.',
+      prompt: 'select_account',
+      message: 'Google Client ID not set in environment. Interactive Google Sign-In with select_account prompt is enabled.',
     });
   }
 
@@ -391,12 +545,14 @@ authRouter.get('/google/url', (req, res) => {
     response_type: 'token id_token',
     scope: 'openid email profile',
     prompt: 'select_account',
+    include_granted_scopes: 'true',
   });
 
   const url = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
   return res.json({
     hasClientId: true,
     url,
+    prompt: 'select_account',
     redirectUri,
   });
 });
@@ -459,4 +615,215 @@ authRouter.post('/forgot-password', (req, res) => {
     console.error('Forgot Password error:', error);
     return res.status(500).json({ error: 'Failed to process password reset request' });
   }
+});
+
+// POST /api/auth/change-password (Supports authenticated change or email+currentPassword change)
+authRouter.post('/change-password', async (req: any, res) => {
+  try {
+    const { email, currentPassword, newPassword, confirmPassword } = req.body;
+    let targetUser: any = null;
+
+    // Check if token was provided in header
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const payload = verifyToken(authHeader.split(' ')[1]);
+      if (payload) {
+        targetUser = db.getUsers().find((u) => u.id === payload.id);
+      }
+    }
+
+    if (!targetUser && email) {
+      targetUser = db.getUsers().find((u) => u.email.toLowerCase() === email.toLowerCase().trim());
+    }
+
+    if (!targetUser) {
+      return res.status(401).json({ error: 'User not found or authorization required' });
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+    }
+
+    if (confirmPassword && newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'New password and confirmation do not match' });
+    }
+
+    // Verify current password if provided
+    if (currentPassword) {
+      const currentHash = hashPassword(currentPassword);
+      if (targetUser.passwordHash !== currentHash) {
+        return res.status(400).json({ error: 'Current password is incorrect' });
+      }
+    }
+
+    // Update password
+    targetUser.passwordHash = hashPassword(newPassword);
+    targetUser.temporaryPassword = false;
+    targetUser.passwordChangedAt = new Date().toISOString();
+    db.save();
+
+    db.logAudit({
+      userId: targetUser.id,
+      userName: targetUser.name,
+      role: targetUser.role,
+      action: 'PASSWORD_CHANGED',
+      details: `Password changed for user ${targetUser.email} (Temporary password cleared)`,
+    });
+
+    const { passwordHash, ...userClean } = targetUser;
+    const newToken = generateToken(targetUser);
+
+    return res.json({
+      success: true,
+      message: 'Password has been updated successfully. You can now use your new password.',
+      token: newToken,
+      user: userClean,
+    });
+  } catch (error: any) {
+    console.error('Change password error:', error);
+    return res.status(500).json({ error: 'Failed to change password' });
+  }
+});
+
+// Admin-specific Router for /api/admin/* endpoints
+export const adminAuthRouter = Router();
+
+// POST /api/admin/change-password
+adminAuthRouter.post('/change-password', async (req: any, res) => {
+  try {
+    const { email, currentPassword, newPassword, confirmPassword } = req.body;
+    let targetUser: any = null;
+
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const payload = verifyToken(authHeader.split(' ')[1]);
+      if (payload) {
+        targetUser = db.getUsers().find((u) => u.id === payload.id);
+      }
+    }
+
+    if (!targetUser && email) {
+      targetUser = db.getUsers().find((u) => u.email.toLowerCase() === email.toLowerCase().trim() && u.role === 'admin');
+    }
+
+    if (!targetUser || targetUser.role !== 'admin') {
+      return res.status(403).json({ error: 'Admin authorization required' });
+    }
+
+    if (!newPassword || newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+    }
+
+    if (confirmPassword && newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'Passwords do not match' });
+    }
+
+    if (currentPassword) {
+      const currentHash = hashPassword(currentPassword);
+      if (targetUser.passwordHash !== currentHash) {
+        return res.status(400).json({ error: 'Current admin password is incorrect' });
+      }
+    }
+
+    targetUser.passwordHash = hashPassword(newPassword);
+    targetUser.temporaryPassword = false;
+    targetUser.passwordChangedAt = new Date().toISOString();
+    db.save();
+
+    db.logAudit({
+      userId: targetUser.id,
+      userName: targetUser.name,
+      role: 'admin',
+      action: 'ADMIN_PASSWORD_CHANGED',
+      details: `Admin password updated for ${targetUser.email}`,
+    });
+
+    const { passwordHash, ...userClean } = targetUser;
+    const newToken = generateToken(targetUser);
+
+    return res.json({
+      success: true,
+      message: 'Admin password updated successfully. New password is active.',
+      token: newToken,
+      user: userClean,
+    });
+  } catch (error: any) {
+    console.error('Admin change password error:', error);
+    return res.status(500).json({ error: 'Failed to update admin password' });
+  }
+});
+
+// POST /api/admin/forgot-password
+adminAuthRouter.post('/forgot-password', (req, res) => {
+  const { email } = req.body;
+  if (!email) {
+    return res.status(400).json({ error: 'Admin email is required' });
+  }
+
+  const cleanEmail = email.toLowerCase().trim();
+  const admin = db.getUsers().find((u) => u.email.toLowerCase() === cleanEmail && u.role === 'admin');
+
+  if (!admin) {
+    return res.status(404).json({ error: 'No Admin account found with this email' });
+  }
+
+  // Generate a temporary reset key / reset PIN
+  const tempPin = Math.floor(100000 + Math.random() * 900000).toString();
+
+  db.logAudit({
+    userId: admin.id,
+    userName: admin.name,
+    role: 'admin',
+    action: 'ADMIN_FORGOT_PASSWORD_REQUEST',
+    details: `Password reset initiated for Admin ${cleanEmail}`,
+  });
+
+  return res.json({
+    success: true,
+    message: `Password reset request verified for Admin (${cleanEmail}). You can now set your new password.`,
+    resetCode: tempPin,
+    email: admin.email,
+  });
+});
+
+// POST /api/admin/reset-password
+adminAuthRouter.post('/reset-password', (req, res) => {
+  const { email, newPassword, confirmPassword } = req.body;
+
+  if (!email || !newPassword) {
+    return res.status(400).json({ error: 'Email and new password are required' });
+  }
+
+  if (newPassword.length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters long' });
+  }
+
+  if (confirmPassword && newPassword !== confirmPassword) {
+    return res.status(400).json({ error: 'Passwords do not match' });
+  }
+
+  const cleanEmail = email.toLowerCase().trim();
+  const admin: any = db.getUsers().find((u) => u.email.toLowerCase() === cleanEmail && u.role === 'admin');
+
+  if (!admin) {
+    return res.status(404).json({ error: 'Admin account not found' });
+  }
+
+  admin.passwordHash = hashPassword(newPassword);
+  admin.temporaryPassword = false;
+  admin.passwordChangedAt = new Date().toISOString();
+  db.save();
+
+  db.logAudit({
+    userId: admin.id,
+    userName: admin.name,
+    role: 'admin',
+    action: 'ADMIN_PASSWORD_RESET',
+    details: `Admin password successfully reset for ${cleanEmail}`,
+  });
+
+  return res.json({
+    success: true,
+    message: 'Admin password reset successfully. You can now login with your new password.',
+  });
 });

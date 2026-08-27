@@ -14,6 +14,7 @@ export function formatDate(dateString?: string): string {
   try {
     const d = new Date(dateString);
     return d.toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -28,14 +29,46 @@ export function formatDateTime(dateString?: string): string {
   try {
     const d = new Date(dateString);
     return d.toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
       day: '2-digit',
       month: 'short',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
+      hour12: true,
     });
   } catch {
     return dateString;
+  }
+}
+
+export function formatTimeIST(date?: Date | string): string {
+  try {
+    const d = date ? new Date(date) : new Date();
+    return d.toLocaleTimeString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+  } catch {
+    return '';
+  }
+}
+
+export function formatDateIST(date?: Date | string): string {
+  try {
+    const d = date ? new Date(date) : new Date();
+    return d.toLocaleDateString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  } catch {
+    return '';
   }
 }
 
@@ -64,7 +97,7 @@ export function getStatusColor(status: JobStatus): { bg: string; text: string; b
     case 'PAYMENT_PENDING':
       return { bg: 'bg-yellow-500/10', text: 'text-yellow-400', border: 'border-yellow-500/30', glow: 'shadow-yellow-500/20' };
     case 'PAID':
-      return { bg: 'bg-green-500/10', text: 'text-green-400', border: 'border-green-500/30', glow: 'shadow-green-500/20' };
+      return { bg: 'bg-green-500/20', text: 'text-green-500 font-bold', border: 'border-green-500/40', glow: 'shadow-green-500/20' };
     case 'CLOSED':
       return { bg: 'bg-zinc-800', text: 'text-zinc-400', border: 'border-zinc-700', glow: 'shadow-zinc-700/20' };
     default:
@@ -90,7 +123,7 @@ export function getPriorityColor(priority: JobPriority): { bg: string; text: str
 export function getPaymentBadge(status: PaymentStatus): { bg: string; text: string } {
   switch (status) {
     case 'paid':
-      return { bg: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30', text: 'PAID' };
+      return { bg: 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.2)]', text: 'PAID ✓' };
     case 'pending':
       return { bg: 'bg-amber-500/10 text-amber-400 border border-amber-500/30', text: 'PENDING' };
     case 'failed':

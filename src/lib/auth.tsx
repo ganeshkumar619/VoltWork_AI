@@ -7,9 +7,12 @@ interface AuthContextType {
   customerProfile: CustomerProfile | null;
   workerProfile: WorkerProfile | null;
   loading: boolean;
-  login: (email: string, pass: string, expectedRole?: string) => Promise<User>;
+  mustChangePassword?: boolean;
+  setMustChangePassword?: (must: boolean) => void;
+  login: (email: string, pass: string, expectedRole?: string) => Promise<{ user: User; mustChangePassword?: boolean }>;
   loginWithGoogle: (googleData?: { email?: string; name?: string; avatarUrl?: string }, expectedRole?: string) => Promise<User>;
   forgotPassword: (email: string, newPassword?: string) => Promise<{ success: boolean; message: string; userFound?: boolean; name?: string; role?: string }>;
+  changePassword: (currentPassword: string, newPassword: string, confirmPassword?: string, email?: string) => Promise<{ success: boolean; message: string; user?: User }>;
   register: (data: any) => Promise<User>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -22,9 +25,12 @@ const AuthContext = createContext<AuthContextType>({
   customerProfile: null,
   workerProfile: null,
   loading: true,
+  mustChangePassword: false,
+  setMustChangePassword: () => {},
   login: async () => ({} as any),
   loginWithGoogle: async () => ({} as any),
   forgotPassword: async () => ({} as any),
+  changePassword: async () => ({} as any),
   register: async () => ({} as any),
   logout: () => {},
   refreshUser: async () => {},
@@ -36,6 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
   const [workerProfile, setWorkerProfile] = useState<WorkerProfile | null>(null);
+  const [mustChangePassword, setMustChangePassword] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const refreshUser = async () => {
@@ -44,6 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setCustomerProfile(null);
       setWorkerProfile(null);
+      setMustChangePassword(false);
       setLoading(false);
       return;
     }
@@ -51,6 +59,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const data = await apiRequest('/api/auth/me');
       setUser(data.user);
+      setMustChangePassword(Boolean(data.user?.temporaryPassword));
       setCustomerProfile(data.customerProfile || null);
       setWorkerProfile(data.workerProfile || null);
     } catch (err) {
@@ -59,6 +68,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setCustomerProfile(null);
       setWorkerProfile(null);
+      setMustChangePassword(false);
     } finally {
       setLoading(false);
     }
@@ -82,7 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.removeEventListener('message', handleMessage);
   }, []);
 
-  const login = async (email: string, pass: string, expectedRole?: string): Promise<User> => {
+  const login = async (email: string, pass: string, expectedRole?: string): Promise<{ user: User; mustChangePassword?: boolean }> => {
     const data = await apiRequest('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password: pass, expectedRole }),
@@ -90,9 +100,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     setAuthToken(data.token);
     setUser(data.user);
+    const requiresPasswordChange = Boolean(data.mustChangePassword || data.user?.temporaryPassword);
+    setMustChangePassword(requiresPasswordChange);
     setCustomerProfile(data.customerProfile || null);
     setWorkerProfile(data.workerProfile || null);
-    return data.user;
+    return { user: data.user, mustChangePassword: requiresPasswordChange };
   };
 
   const loginWithGoogle = async (googleData?: { email?: string; name?: string; avatarUrl?: string }, expectedRole?: string): Promise<User> => {
@@ -116,6 +128,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return data;
   };
 
+  const changePassword = async (currentPassword: string, newPassword: string, confirmPassword?: string, email?: string) => {
+    const data = await apiRequest('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({
+        email: email || user?.email,
+        currentPassword,
+        newPassword,
+        confirmPassword: confirmPassword || newPassword,
+      }),
+    });
+
+    if (data.token) {
+      setAuthToken(data.token);
+    }
+    if (data.user) {
+      setUser(data.user);
+    }
+    setMustChangePassword(false);
+    return data;
+  };
+
   const register = async (formData: any): Promise<User> => {
     const data = await apiRequest('/api/auth/register', {
       method: 'POST',
@@ -134,6 +167,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setCustomerProfile(null);
     setWorkerProfile(null);
+    setMustChangePassword(false);
   };
 
   return (
@@ -143,9 +177,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         customerProfile,
         workerProfile,
         loading,
+        mustChangePassword,
+        setMustChangePassword,
         login,
         loginWithGoogle,
         forgotPassword,
+        changePassword,
         register,
         logout,
         refreshUser,

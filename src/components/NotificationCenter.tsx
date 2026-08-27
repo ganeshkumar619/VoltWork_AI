@@ -1,19 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bell, Check, CheckCheck, Zap, Info } from 'lucide-react';
+import { Bell, Check, CheckCheck, Zap, Info, Trash2 } from 'lucide-react';
 import { apiRequest } from '../lib/api.ts';
 import { formatDateTime } from '../lib/formatters.ts';
 import type { NotificationItem } from '../types/index.ts';
-import { useI18n } from '../lib/i18n.tsx';
+import { useAuth } from '../lib/auth.tsx';
+import { useToast } from './ToastNotification.tsx';
+import { PermanentDeleteModal } from './PermanentDeleteModal.tsx';
 
 interface NotificationCenterProps {
   onSelectJob?: (jobId: string) => void;
 }
 
 export const NotificationCenter: React.FC<NotificationCenterProps> = ({ onSelectJob }) => {
-  const { language } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
+  const { toast } = useToast();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [notifToDelete, setNotifToDelete] = useState<NotificationItem | null>(null);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   const fetchNotifications = async () => {
@@ -62,9 +66,23 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ onSelect
     }
   };
 
+  const handlePermanentDelete = async (notif: NotificationItem) => {
+    try {
+      await apiRequest(`/api/messages/${notif.id}`, {
+        method: 'DELETE',
+      });
+      toast.success('messages permanently deleted');
+      setNotifToDelete(null);
+      fetchNotifications();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete message');
+    }
+  };
+
   return (
     <div className="relative" ref={dropdownRef}>
       <button
+        id="btn-notification-bell"
         onClick={() => setIsOpen(!isOpen)}
         className="relative p-2 rounded-lg bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition focus:outline-none focus:ring-1 focus:ring-cyan-500"
         title="Notifications"
@@ -109,42 +127,76 @@ export const NotificationCenter: React.FC<NotificationCenterProps> = ({ onSelect
               </div>
             ) : (
               notifications.map((n) => {
-                const title = language === 'ta' && n.titleTa ? n.titleTa : n.title;
-                const message = language === 'ta' && n.messageTa ? n.messageTa : n.message;
-
                 return (
                   <div
                     key={n.id}
-                    onClick={() => {
-                      markAsRead(n.id);
-                      if (n.jobId && onSelectJob) {
-                        onSelectJob(n.jobId);
-                        setIsOpen(false);
-                      }
-                    }}
-                    className={`p-3.5 hover:bg-zinc-800/60 cursor-pointer transition flex items-start gap-3 ${
+                    className={`p-3.5 hover:bg-zinc-800/60 transition flex items-start gap-3 justify-between ${
                       !n.isRead ? 'bg-cyan-950/20' : ''
                     }`}
                   >
                     <div
-                      className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                        !n.isRead ? 'bg-cyan-400 ring-2 ring-cyan-400/30' : 'bg-zinc-700'
-                      }`}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-zinc-100 truncate">{title}</p>
-                      <p className="text-[11px] text-zinc-400 mt-0.5 line-clamp-2">{message}</p>
+                      className="flex-1 min-w-0 cursor-pointer"
+                      onClick={() => {
+                        markAsRead(n.id);
+                        if (n.jobId && onSelectJob) {
+                          onSelectJob(n.jobId);
+                          setIsOpen(false);
+                        }
+                      }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className={`w-2 h-2 rounded-full shrink-0 ${
+                            !n.isRead ? 'bg-cyan-400 ring-2 ring-cyan-400/30' : 'bg-zinc-700'
+                          }`}
+                        />
+                        <p className="text-xs font-semibold text-zinc-100 truncate">{n.title}</p>
+                      </div>
+                      <p className="text-[11px] text-zinc-400 mt-1 line-clamp-2 leading-relaxed">{n.message}</p>
                       <div className="flex items-center justify-between mt-1.5 text-[10px] text-zinc-500">
                         <span>{formatDateTime(n.createdAt)}</span>
                         {n.jobId && <span className="font-mono text-cyan-400/80">{n.jobId}</span>}
                       </div>
                     </div>
+
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setNotifToDelete(n);
+                        }}
+                        className="p-1 rounded-lg bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 text-rose-400 hover:text-white transition shrink-0 mt-0.5"
+                        title="Permanently delete"
+                        aria-label="Permanently delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 );
               })
             )}
           </div>
         </div>
+      )}
+
+      {/* Delete Notification Modal */}
+      {notifToDelete && (
+        <PermanentDeleteModal
+          isOpen={Boolean(notifToDelete)}
+          onClose={() => setNotifToDelete(null)}
+          onConfirm={() => handlePermanentDelete(notifToDelete)}
+          itemType="message"
+          itemName={notifToDelete.title}
+          itemDetails={
+            <div className="space-y-1.5">
+              <div className="text-white font-semibold">{notifToDelete.title}</div>
+              <div className="text-zinc-400 text-xs">{notifToDelete.message}</div>
+              <div className="text-zinc-500 font-mono text-[10px]">{formatDateTime(notifToDelete.createdAt)}</div>
+            </div>
+          }
+        />
       )}
     </div>
   );

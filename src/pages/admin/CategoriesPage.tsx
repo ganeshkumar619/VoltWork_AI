@@ -2,9 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { Tag, Plus, Edit2, Trash2, Zap, X, Wrench, DollarSign } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
 import { formatCurrency } from '../../lib/formatters.ts';
+import { useAuth } from '../../lib/auth.tsx';
 import type { ServiceCategory } from '../../types/index.ts';
 
 export const CategoriesPage: React.FC = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -58,6 +61,7 @@ export const CategoriesPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!isAdmin) return;
     if (!confirm('Are you sure you want to delete this service category?')) return;
     try {
       await apiRequest(`/api/categories/${id}`, { method: 'DELETE' });
@@ -73,17 +77,19 @@ export const CategoriesPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-black text-white">Electrical Service Categories</h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Manage supported service catalogs, bilingual terminology, and baseline reference rates
+            Manage supported service catalogs and baseline reference rates
           </p>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Add Custom Category
-        </button>
+        {isAdmin && (
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Add Custom Category
+          </button>
+        )}
       </div>
 
       {/* Categories Grid */}
@@ -98,17 +104,18 @@ export const CategoriesPage: React.FC = () => {
                 <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
                   <Zap className="w-5 h-5" />
                 </div>
-                <button
-                  onClick={() => handleDelete(cat.id)}
-                  className="p-1 text-zinc-500 hover:text-rose-400 transition"
-                  title="Delete"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {isAdmin && (
+                  <button
+                    onClick={() => handleDelete(cat.id)}
+                    className="p-1 text-zinc-500 hover:text-rose-400 transition"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
 
               <h3 className="text-sm font-bold text-white">{cat.name}</h3>
-              <p className="text-xs text-zinc-400 font-medium mt-0.5">{cat.nameTa}</p>
               {cat.description && <p className="text-xs text-zinc-500 mt-2 leading-relaxed">{cat.description}</p>}
             </div>
 
@@ -121,7 +128,7 @@ export const CategoriesPage: React.FC = () => {
       </div>
 
       {/* Add Category Modal */}
-      {showAddModal && (
+      {showAddModal && isAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-zinc-900 border border-zinc-700 rounded-3xl max-w-md w-full p-6 shadow-2xl text-zinc-100 relative">
             <button
@@ -136,24 +143,13 @@ export const CategoriesPage: React.FC = () => {
 
             <form onSubmit={handleAddCategory} className="space-y-3 text-xs">
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">English Category Name</label>
+                <label className="block text-zinc-300 font-semibold mb-1">Category Name</label>
                 <input
                   type="text"
                   required
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   placeholder="e.g. Solar Inverter Setup"
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Tamil Translation (தமிழ் பெயர்)</label>
-                <input
-                  type="text"
-                  value={formData.nameTa}
-                  onChange={(e) => setFormData({ ...formData, nameTa: e.target.value })}
-                  placeholder="எ.கா. சோலார் இன்வெர்ட்டர் அமைப்பு"
                   className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>

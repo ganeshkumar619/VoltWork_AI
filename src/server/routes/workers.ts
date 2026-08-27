@@ -46,6 +46,90 @@ workerRouter.get('/', authMiddleware, (req: any, res) => {
   return res.json(enriched);
 });
 
+// GET /api/workers/me (Worker gets own profile)
+workerRouter.get('/me', authMiddleware, (req: any, res) => {
+  const user = req.user;
+  const worker = db.getWorkers().find((w) => w.userId === user.id || w.id === user.id || w.email === user.email);
+
+  if (!worker) {
+    // If user is a worker but workerProfile not linked, return basic info from user object
+    return res.json({
+      id: user.id,
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone || '',
+      skills: ['Wiring', 'MCB / DB', 'General Electrical'],
+      experienceYears: 3,
+      availability: 'available',
+      status: 'active',
+      joiningDate: user.createdAt,
+      completedJobsCount: 0,
+      rating: 5.0,
+    });
+  }
+
+  const jobs = db.getJobs().filter((j) => j.assignedWorkerId === worker.id && !j.isDeleted);
+  const completedCount = jobs.filter((j) => ['COMPLETED', 'CLOSED', 'PAID', 'ADMIN_VERIFIED'].includes(j.status)).length;
+  const activeJob = jobs.find((j) => ['ASSIGNED', 'ACCEPTED', 'ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(j.status));
+
+  return res.json({
+    ...worker,
+    completedJobsCount: completedCount,
+    activeJobId: activeJob?.id,
+    activeJobTitle: activeJob?.category,
+  });
+});
+
+// PUT /api/workers/me (Worker updates own profile)
+workerRouter.put('/me', authMiddleware, (req: any, res) => {
+  const user = req.user;
+  const { name, phone, skills, availability, experienceYears, address } = req.body;
+
+  let worker = db.getWorkers().find((w) => w.userId === user.id || w.id === user.id || w.email === user.email);
+
+  if (worker) {
+    if (name) worker.name = name;
+    if (phone) worker.phone = phone;
+    if (skills) worker.skills = Array.isArray(skills) ? skills : [skills];
+    if (availability) worker.availability = availability;
+    if (experienceYears !== undefined) worker.experienceYears = Number(experienceYears);
+    if (address) worker.address = address;
+
+    const u = db.getUsers().find((usr) => usr.id === user.id || usr.email === user.email);
+    if (u) {
+      if (name) u.name = name;
+      if (phone) u.phone = phone;
+    }
+
+    db.save();
+    return res.json(worker);
+  } else {
+    // Create new worker profile if missing
+    const newWorker: any = {
+      id: `wrk-${Date.now()}`,
+      userId: user.id,
+      name: name || user.name,
+      phone: phone || user.phone,
+      email: user.email,
+      skills: skills || ['Wiring', 'MCB / DB'],
+      experienceYears: experienceYears ? Number(experienceYears) : 3,
+      salaryType: 'monthly',
+      basicSalary: 18000,
+      commissionRate: 10,
+      address: address || 'Kovilpatti, Tamilnadu',
+      status: 'active',
+      availability: availability || 'available',
+      joiningDate: user.createdAt || new Date().toISOString(),
+      rating: 5.0,
+      ratingCount: 1,
+    };
+    db.getWorkers().push(newWorker);
+    db.save();
+    return res.json(newWorker);
+  }
+});
+
 // GET /api/workers/:id
 workerRouter.get('/:id', authMiddleware, (req: any, res) => {
   const user = req.user;
@@ -159,9 +243,7 @@ workerRouter.post('/', authMiddleware, requireRole('admin'), (req: any, res) => 
     db.addNotification({
       recipientRole: 'admin',
       title: 'New Electrician Added',
-      titleTa: 'புதிய பணியாளர் சேர்க்கப்பட்டார்',
       message: `${name} has been enrolled as a field technician.`,
-      messageTa: `${name} கள தொழில்நுட்ப வல்லுநராக சேர்க்கப்பட்டுள்ளார்.`,
       type: 'salary_updated',
     });
 
@@ -267,11 +349,10 @@ workerRouter.post('/:id/location', authMiddleware, (req: any, res) => {
   });
 });
 
-// DELETE /api/workers/:id (Admin only)
+// DELETE /api/workers/:id (Admin only - Permanent Hard Delete)
 workerRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
   const user = req.user;
   const workerId = req.params.id;
-  const { hardDelete, reason, reassignToWorkerId } = req.body || {};
 
   const workers = db.getWorkers();
   const worker = workers.find((w) => w.id === workerId || w.userId === workerId);
@@ -280,157 +361,31 @@ workerRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res
     return res.status(404).json({ error: 'Worker not found' });
   }
 
-  // 1. Restriction: Cannot delete self
+  // Restriction: Cannot delete self
   if (worker.userId === user.id) {
     return res.status(400).json({ error: 'Cannot delete your own administrator account' });
   }
 
-  // 2. Safety Check: Active jobs
-  const jobs = db.getJobs();
-  const activeJobs = jobs.filter(
-    (j) => j.assignedWorkerId === worker.id && !j.isDeleted && ['ASSIGNED', 'ACCEPTED', 'ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(j.status)
-  );
+  const workerName = worker.name;
+  const workerPhone = worker.phone;
 
-  if (activeJobs.length > 0) {
-    if (reassignToWorkerId) {
-      const targetWorker = workers.find((w) => (w.id === reassignToWorkerId || w.userId === reassignToWorkerId) && w.id !== worker.id && w.status !== 'DELETED' && w.status !== 'deleted');
-      if (!targetWorker) {
-        return res.status(400).json({ error: 'Target re-assignment technician not found or is inactive' });
-      }
-
-      // Reassign all active jobs to target worker
-      const now = new Date().toISOString();
-      activeJobs.forEach((j) => {
-        j.assignedWorkerId = targetWorker.id;
-        j.assignedWorkerName = targetWorker.name;
-        j.assignedWorkerPhone = targetWorker.phone;
-        j.updatedAt = now;
-
-        db.getJobStatusHistory().push({
-          id: `hist-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-          jobId: j.id,
-          status: j.status,
-          notes: `Reassigned from ${worker.name} to ${targetWorker.name} prior to worker removal`,
-          updatedByUserId: user.id,
-          updatedByName: user.name,
-          role: 'admin',
-          timestamp: now,
-        });
-      });
-    } else {
-      const jobIds = activeJobs.map((j) => j.id).join(', ');
-      return res.status(400).json({
-        error: `Cannot delete worker with active jobs (${jobIds}). Please reassign their active jobs or select a replacement technician.`,
-        activeJobsCount: activeJobs.length,
-        activeJobIds: activeJobs.map((j) => j.id),
-      });
-    }
-  }
-
-  // 3. Restriction: Minimum 1 active worker must remain
-  const remainingActiveWorkers = workers.filter(
-    (w) => w.id !== worker.id && w.status !== 'DELETED' && w.status !== 'deleted' && w.status !== 'inactive'
-  );
-  if (remainingActiveWorkers.length === 0) {
-    return res.status(400).json({
-      error: 'Cannot delete worker. At least one certified field technician must remain active in the system.',
-    });
-  }
-
-  const now = new Date().toISOString();
-  const deletionReason = reason?.trim() || 'Deleted by Administrator';
-
-  if (hardDelete === true) {
-    // Hard delete: Remove permanently
-    const workerIndex = workers.findIndex((w) => w.id === worker.id);
-    if (workerIndex !== -1) {
-      workers.splice(workerIndex, 1);
-    }
-    const userIndex = db.getUsers().findIndex((u) => u.id === worker.userId);
-    if (userIndex !== -1) {
-      db.getUsers().splice(userIndex, 1);
-    }
-
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'HARD_DELETE_WORKER',
-      details: `Admin permanently purged worker ${worker.name} (${worker.phone}). Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `Worker ${worker.name} permanently deleted from database`,
-      isHardDeleted: true,
-    });
-  } else {
-    // Soft delete (mark status as DELETED)
-    worker.status = 'DELETED';
-    worker.deletedAt = now;
-    worker.deletedBy = user.id;
-    worker.deletedByName = user.name;
-    worker.deletionReason = deletionReason;
-
-    const linkedUser = db.getUsers().find((u) => u.id === worker.userId);
-    if (linkedUser) {
-      linkedUser.status = 'inactive';
-    }
-
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'DELETE_WORKER',
-      details: `Admin soft-deleted electrician ${worker.name} (${worker.phone}). Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `Worker ${worker.name} deactivated and marked as deleted`,
-      worker,
-    });
-  }
-});
-
-// POST /api/workers/:id/restore (Admin only - restore soft-deleted worker)
-workerRouter.post('/:id/restore', authMiddleware, requireRole('admin'), (req: any, res) => {
-  const user = req.user;
-  const workerId = req.params.id;
-
-  const workers = db.getWorkers();
-  const worker = workers.find((w) => w.id === workerId || w.userId === workerId);
-
-  if (!worker) {
+  const deleted = db.permanentDeleteWorker(worker.id);
+  if (!deleted) {
     return res.status(404).json({ error: 'Worker not found' });
-  }
-
-  worker.status = 'active';
-  delete (worker as any).deletedAt;
-  delete (worker as any).deletedBy;
-  delete (worker as any).deletedByName;
-  delete (worker as any).deletionReason;
-
-  const linkedUser = db.getUsers().find((u) => u.id === worker.userId);
-  if (linkedUser) {
-    linkedUser.status = 'active';
   }
 
   db.logAudit({
     userId: user.id,
     userName: user.name,
     role: 'admin',
-    action: 'RESTORE_WORKER',
-    details: `Admin restored technician ${worker.name} to active duty`,
+    action: 'HARD_DELETE_WORKER',
+    details: `Admin permanently purged worker ${workerName} (${workerPhone}). Record removed from database.`,
   });
 
-  db.save();
   return res.json({
     success: true,
-    message: `Worker ${worker.name} successfully restored to active status`,
-    worker,
+    message: 'workers permanently deleted',
+    id: workerId,
   });
 });
 

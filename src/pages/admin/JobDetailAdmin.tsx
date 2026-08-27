@@ -22,7 +22,6 @@ import { apiRequest } from '../../lib/api.ts';
 import { StatusBadge, PriorityBadge } from '../../components/StatusBadge.tsx';
 import { JobTimeline } from '../../components/JobTimeline.tsx';
 import { AIAnalysisCard } from '../../components/AIAnalysisCard.tsx';
-import { LiveMap } from '../../components/LiveMap.tsx';
 import { InvoiceModal } from '../../components/InvoiceModal.tsx';
 import { SMSModal } from '../../components/SMSModal.tsx';
 import { formatCurrency, formatDateTime } from '../../lib/formatters.ts';
@@ -299,18 +298,25 @@ export const JobDetailAdmin: React.FC<JobDetailAdminProps> = ({ jobId, onBack })
           {/* AI Analysis Panel */}
           {job.aiAnalysis && <AIAnalysisCard analysis={job.aiAnalysis} isAdminView />}
 
-          {/* Live Dispatch Map */}
-          <LiveMap
-            customerLat={job.latitude || 13.0827}
-            customerLng={job.longitude || 80.2707}
-            customerAddress={job.address}
-            workerLat={assignedWorker?.currentLat}
-            workerLng={assignedWorker?.currentLng}
-            workerName={job.assignedWorkerName}
-            isWorkerSharingLocation={assignedWorker?.isSharingLocation}
-            locationUpdatedAt={assignedWorker?.lastLocationUpdate}
-            height="260px"
-          />
+          {/* Service Premise & Customer Details Card */}
+          <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800 space-y-3">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-cyan-400" />
+              Service Premise & Location Address
+            </h3>
+            <div className="p-4 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2 text-xs">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 block">
+                Site Address:
+              </span>
+              <p className="text-sm font-semibold text-zinc-200 leading-relaxed">
+                {job.address || 'Kovilpatti, Thoothukudi District, Tamilnadu - 628716'}
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-zinc-800/80 text-zinc-400">
+                <span>Customer: <strong className="text-zinc-200">{job.customerName}</strong></span>
+                <span>Contact: <strong className="text-zinc-200">{job.customerPhone}</strong></span>
+              </div>
+            </div>
+          </div>
 
           {/* Technician Assignment Card */}
           <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">

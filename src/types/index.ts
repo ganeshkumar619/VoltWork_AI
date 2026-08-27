@@ -32,8 +32,61 @@ export interface User {
   phone: string;
   role: UserRole;
   avatarUrl?: string;
+  address?: string;
+  doorNo?: string;
+  street?: string;
+  area?: string;
+  city?: string;
+  location?: string;
+  village?: string;
+  taluk?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
+  latitude?: number;
+  longitude?: number;
+  gpsCaptured?: boolean;
+  gpsCapturedAt?: string;
   createdAt: string;
   status: 'active' | 'inactive';
+  temporaryPassword?: boolean;
+  passwordChangedAt?: string;
+  lastLogin?: string;
+}
+
+export interface AdminLocationDetails {
+  village: string;
+  taluk: string;
+  district: string;
+  state: string;
+  pincode: string;
+  formattedAddress: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface ServiceAreaDetails {
+  defaultLocation: string;
+  district: string;
+  state: string;
+  primaryPincode: string;
+  serviceRadiusKm: number;
+  serviceZones: string[];
+}
+
+export interface CompanySettings {
+  name: string;
+  tagline: string;
+  adminLocation: AdminLocationDetails;
+  serviceArea: ServiceAreaDetails;
+  businessAddress: string;
+  phone: string;
+  email: string;
+  gstin: string;
+  registrationNumber: string;
+  timezone: string;
+  timezoneOffset: string;
+  updatedAt?: string;
 }
 
 export interface CustomerProfile {
@@ -43,8 +96,17 @@ export interface CustomerProfile {
   phone: string;
   email: string;
   address: string;
+  doorNo?: string;
+  street?: string;
+  area?: string;
+  city?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
   latitude?: number;
   longitude?: number;
+  gpsCaptured?: boolean;
+  gpsCapturedAt?: string;
   createdAt: string;
   notes?: string;
   totalJobs?: number;
@@ -90,7 +152,7 @@ export interface WorkerProfile {
 export interface ServiceCategory {
   id: string;
   name: string;
-  nameTa: string;
+  nameTa?: string;
   requiredSkill: string;
   defaultRefPrice: number;
   description: string;
@@ -171,8 +233,17 @@ export interface Job {
   customerPhone: string;
   customerEmail?: string;
   address: string;
+  doorNo?: string;
+  street?: string;
+  area?: string;
+  city?: string;
+  district?: string;
+  state?: string;
+  pincode?: string;
   latitude?: number;
   longitude?: number;
+  gpsCaptured?: boolean;
+  gpsCapturedAt?: string;
   description: string;
   category: string;
   priority: JobPriority;
@@ -262,6 +333,8 @@ export interface SalaryRecord {
   paymentMethod?: string;
   paymentDate?: string;
   status: 'paid' | 'partial' | 'pending';
+  smsStatus?: SMSStatus;
+  lastSmsSentAt?: string;
   notes?: string;
   createdAt: string;
 }
@@ -309,13 +382,18 @@ export interface NotificationItem {
 
 export interface SMSLog {
   id: string;
-  jobId: string;
-  customerId: string;
-  customerName: string;
+  jobId?: string;
+  customerId?: string;
+  customerName?: string;
+  workerId?: string;
+  workerName?: string;
+  salaryId?: string;
   phoneNumber: string;
-  finalAmount: number;
+  finalAmount?: number;
   messageContent: string;
   smsStatus: SMSStatus;
+  type?: 'BILL' | 'SALARY' | 'SYSTEM';
+  recipientType?: 'customer' | 'worker';
   sentByAdminId: string;
   sentByName: string;
   sentAt: string;

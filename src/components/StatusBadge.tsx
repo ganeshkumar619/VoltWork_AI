@@ -1,4 +1,5 @@
 import React from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import type { JobStatus, JobPriority } from '../types/index.ts';
 import { getStatusColor, getPriorityColor } from '../lib/formatters.ts';
 import { useI18n } from '../lib/i18n.tsx';
@@ -17,6 +18,19 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
     md: 'text-xs px-2.5 py-1',
     lg: 'text-sm px-3 py-1.5',
   }[size];
+
+  const isPaid = status === 'PAID' || status === ('paid' as any);
+
+  if (isPaid) {
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider rounded-full border backdrop-blur-xs whitespace-nowrap shrink-0 bg-green-500/20 text-green-500 border-green-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)] ${sizeClasses}`}
+      >
+        <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
+        <span className="text-green-500 font-bold">PAID ✓</span>
+      </span>
+    );
+  }
 
   const getGlowDot = () => {
     switch (status) {

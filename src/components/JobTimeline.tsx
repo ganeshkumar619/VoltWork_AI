@@ -9,20 +9,20 @@ interface JobTimelineProps {
   history?: JobStatusHistoryItem[];
 }
 
-const STAGES: { key: JobStatus; labelEn: string; labelTa: string }[] = [
-  { key: 'REQUESTED', labelEn: 'Request Submitted', labelTa: 'கோரிக்கை சமர்ப்பிக்கப்பட்டது' },
-  { key: 'ASSIGNED', labelEn: 'Electrician Assigned', labelTa: 'பணியாளர் நியமிக்கப்பட்டார்' },
-  { key: 'ACCEPTED', labelEn: 'Job Accepted', labelTa: 'பணி ஏற்கப்பட்டது' },
-  { key: 'ON_THE_WAY', labelEn: 'On The Way', labelTa: 'வழியில் உள்ளார்' },
-  { key: 'REACHED', labelEn: 'Reached Site', labelTa: 'இடத்தை அடைந்தார்' },
-  { key: 'WORK_STARTED', labelEn: 'Work In Progress', labelTa: 'பணி நடைபெறுகிறது' },
-  { key: 'WAITING_FOR_ADMIN_VERIFICATION', labelEn: 'Work Done - In Review', labelTa: 'பணி முடிந்தது - சரிபார்ப்பில்' },
-  { key: 'ADMIN_VERIFIED', labelEn: 'Admin Approved Bill', labelTa: 'ரசீது ஒப்புதல் அளிக்கப்பட்டது' },
-  { key: 'PAID', labelEn: 'Payment Complete', labelTa: 'கட்டணம் செலுத்தப்பட்டது' },
+const STAGES: { key: JobStatus; label: string }[] = [
+  { key: 'REQUESTED', label: 'Request Submitted' },
+  { key: 'ASSIGNED', label: 'Electrician Assigned' },
+  { key: 'ACCEPTED', label: 'Job Accepted' },
+  { key: 'ON_THE_WAY', label: 'On The Way' },
+  { key: 'REACHED', label: 'Reached Site' },
+  { key: 'WORK_STARTED', label: 'Work In Progress' },
+  { key: 'WAITING_FOR_ADMIN_VERIFICATION', label: 'Work Done - In Review' },
+  { key: 'ADMIN_VERIFIED', label: 'Admin Approved Bill' },
+  { key: 'PAID', label: 'Payment Complete' },
 ];
 
 export const JobTimeline: React.FC<JobTimelineProps> = ({ currentStatus, history = [] }) => {
-  const { language } = useI18n();
+  const { t } = useI18n();
 
   // Determine active step index
   const stageKeys = STAGES.map((s) => s.key);
@@ -75,7 +75,7 @@ export const JobTimeline: React.FC<JobTimelineProps> = ({ currentStatus, history
                   isCurrent ? 'text-cyan-300 font-semibold' : isPassed ? 'text-zinc-200' : 'text-zinc-500'
                 }`}
               >
-                {language === 'ta' ? stage.labelTa : stage.labelEn}
+                {stage.label}
               </p>
 
               {historyEntry && (
@@ -115,7 +115,7 @@ export const JobTimeline: React.FC<JobTimelineProps> = ({ currentStatus, history
                     isCurrent ? 'text-cyan-300 font-semibold' : isPassed ? 'text-zinc-200' : 'text-zinc-500'
                   }`}
                 >
-                  {language === 'ta' ? stage.labelTa : stage.labelEn}
+                  {stage.label}
                 </span>
                 {historyEntry && (
                   <span className="text-xs text-zinc-500">

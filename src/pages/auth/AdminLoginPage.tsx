@@ -4,6 +4,7 @@ import {
   Lock,
   Mail,
   ArrowRight,
+  ArrowLeft,
   Zap,
   AlertCircle,
   Eye,
@@ -17,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth.tsx';
 import { apiRequest } from '../../lib/api.ts';
+import { GoogleAccountPickerModal } from '../../components/GoogleAccountPickerModal.tsx';
 
 interface AdminLoginPageProps {
   onNavigate: (page: string) => void;
@@ -79,11 +81,14 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
     setError('');
 
     try {
-      const oauthConfig = await apiRequest('/api/auth/google/url').catch(() => ({ hasClientId: false }));
+      const oauthConfig = await apiRequest('/api/auth/google/url?prompt=select_account').catch(() => ({ hasClientId: false, url: '' }));
 
       if (oauthConfig.hasClientId && oauthConfig.url) {
+        // Ensure prompt=select_account is in the OAuth provider configuration URL
+        const authUrl = new URL(oauthConfig.url);
+        authUrl.searchParams.set('prompt', 'select_account');
         const authWindow = window.open(
-          oauthConfig.url,
+          authUrl.toString(),
           'google_oauth_popup',
           'width=500,height=600,menubar=no,toolbar=no,status=no'
         );
@@ -102,23 +107,23 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
     }
   };
 
-  const executeGoogleAuth = async (userEmail: string, userName?: string) => {
+  const executeGoogleAuth = async (account: { email: string; name: string; avatarUrl?: string }) => {
     setGoogleLoading(true);
-    setGoogleModalOpen(false);
     setError('');
 
     try {
       const user = await loginWithGoogle(
         {
-          email: userEmail,
-          name: userName || userEmail.split('@')[0],
-          avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(userEmail)}`,
+          email: account.email,
+          name: account.name || account.email.split('@')[0],
+          avatarUrl: account.avatarUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(account.email)}`,
         },
         'admin' // Enforce Admin role check
       );
+      setGoogleModalOpen(false);
       onLoginSuccess(user.role);
     } catch (err: any) {
-      setError(err.message || 'Not an Admin account. Please check your role or contact administrator.');
+      setError(err.message || 'Access Denied. Not an Admin account.');
     } finally {
       setGoogleLoading(false);
     }
@@ -188,6 +193,19 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
 
   return (
     <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+      {/* Top Left Back Navigation */}
+      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 z-20 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => onNavigate('landing')}
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#090e1a]/80 hover:bg-[#0f172a] border border-cyan-500/30 hover:border-cyan-400 text-slate-300 hover:text-cyan-300 text-xs font-bold backdrop-blur-md shadow-lg shadow-black/40 hover:shadow-[0_0_15px_rgba(6,182,212,0.25)] transition-all duration-200 group cursor-pointer min-h-[44px] min-w-[44px]"
+          aria-label="Back to Home"
+        >
+          <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
+          <span>Back</span>
+        </button>
+      </div>
+
       {/* Ambient Electric Cyan and Indigo Glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[650px] h-[650px] bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/4 right-1/4 w-[450px] h-[450px] bg-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
@@ -523,56 +541,17 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({
       )}
 
       {/* Google Account Selector Dialog */}
-      {googleModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-sm bg-[#090e1a] border border-cyan-500/40 rounded-3xl p-6 shadow-[0_0_40px_rgba(6,182,212,0.25)] text-slate-100">
-            <button
-              onClick={() => setGoogleModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-9 h-9 rounded-xl bg-white flex items-center justify-center shadow-md">
-                <Shield className="w-5 h-5 text-cyan-600" />
-              </div>
-              <div>
-                <h3 className="text-sm font-extrabold text-white">Admin Google Sign In</h3>
-                <p className="text-[11px] text-slate-400">Verifying Admin Privileges</p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Enter Admin Google Email
-                </label>
-                <input
-                  type="email"
-                  value={customGoogleEmail}
-                  onChange={(e) => setCustomGoogleEmail(e.target.value)}
-                  placeholder="admin@yourdomain.com"
-                  className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
-                />
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (customGoogleEmail.trim()) {
-                    executeGoogleAuth(customGoogleEmail.trim(), customGoogleName || undefined);
-                  }
-                }}
-                disabled={!customGoogleEmail.trim()}
-                className="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold disabled:opacity-50 transition cursor-pointer"
-              >
-                Verify & Sign In with Google
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <GoogleAccountPickerModal
+        isOpen={googleModalOpen}
+        onClose={() => {
+          setGoogleModalOpen(false);
+          setError('');
+        }}
+        role="admin"
+        onSelectAccount={executeGoogleAuth}
+        errorMessage={error}
+        loading={googleLoading}
+      />
     </div>
   );
 };

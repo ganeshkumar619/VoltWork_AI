@@ -43,7 +43,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, inv
               </h2>
             </div>
             <p className="text-xs text-zinc-400 print:text-zinc-600">Smart Electrical Service & Diagnostics</p>
-            <p className="text-xs text-zinc-500 mt-1">Reg: TN-EL-2026-9941 • GSTIN: 33AAAAA0000A1Z5</p>
+            <p className="text-[11px] text-zinc-400 print:text-zinc-700 mt-0.5">
+              Mudukkumeendanpatti, Kovilpatti, Thoothukudi District, Tamilnadu - 628716
+            </p>
+            <p className="text-[10px] text-zinc-500 mt-0.5">
+              Reg: TN-EL-2026-9941 • GSTIN: 33AAAAA0000A1Z5 • Helpline: +91 98765 43210
+            </p>
           </div>
 
           <div className="text-right">
@@ -54,13 +59,20 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, inv
             <p className="text-xs text-zinc-400 mt-1">Date: {formatDate(invoice.createdAt)}</p>
             <div className="mt-2">
               <span
-                className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
                   invoice.status === 'paid'
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                    ? 'bg-green-500/20 text-green-500 border border-green-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)]'
                     : 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
                 }`}
               >
-                {invoice.status.toUpperCase()}
+                {invoice.status === 'paid' ? (
+                  <>
+                    <CheckCircle className="w-3.5 h-3.5 text-green-500" />
+                    <span className="text-green-500 font-bold">PAID ✓</span>
+                  </>
+                ) : (
+                  invoice.status.toUpperCase()
+                )}
               </span>
             </div>
           </div>

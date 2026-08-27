@@ -9,16 +9,26 @@ import {
   X,
   Phone,
   Send,
+  Trash2,
+  RefreshCw,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
 import { formatCurrency, formatDateTime } from '../../lib/formatters.ts';
+import { PermanentDeleteModal } from '../../components/PermanentDeleteModal.tsx';
+import { useToast } from '../../components/ToastNotification.tsx';
+import { useAuth } from '../../lib/auth.tsx';
 import type { PaymentRecord, Job } from '../../types/index.ts';
 
 export const PaymentsManagement: React.FC = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
+  const { toast } = useToast();
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const [showRecordModal, setShowRecordModal] = useState(false);
+  const [billToDelete, setBillToDelete] = useState<PaymentRecord | null>(null);
 
   const [formData, setFormData] = useState({
     jobId: '',
@@ -41,7 +51,8 @@ export const PaymentsManagement: React.FC = () => {
         setFormData((prev) => ({ ...prev, jobId: jobsData[0].id }));
       }
     } catch (err) {
-      console.error('Failed to load payments:', err);
+      console.error('Failed to load bills/payments:', err);
+      toast.error('Failed to load bills');
     } finally {
       setLoading(false);
     }
@@ -61,41 +72,95 @@ export const PaymentsManagement: React.FC = () => {
 
       setShowRecordModal(false);
       fetchData();
+      toast.success('Payment recorded successfully');
     } catch (err: any) {
-      alert(err.message || 'Failed to record payment');
+      toast.error(err.message || 'Failed to record payment');
     }
   };
 
-  const totalCollected = payments.reduce((sum, p) => sum + p.amount, 0);
+  const handlePermanentDelete = async (payment: PaymentRecord) => {
+    try {
+      await apiRequest(`/api/bills/${payment.id}`, {
+        method: 'DELETE',
+      });
+      toast.success('bills permanently deleted');
+      setBillToDelete(null);
+      fetchData();
+    } catch (error: any) {
+      toast.error(error.message || 'Failed to delete bill');
+    }
+  };
+
+  const filteredPayments = payments.filter((p) => {
+    const q = searchQuery.toLowerCase();
+    return (
+      p.id.toLowerCase().includes(q) ||
+      p.jobId.toLowerCase().includes(q) ||
+      (p.customerName || '').toLowerCase().includes(q) ||
+      (p.paymentMethod || '').toLowerCase().includes(q) ||
+      (p.transactionRef || '').toLowerCase().includes(q)
+    );
+  });
+
+  const totalCollected = filteredPayments.reduce((sum, p) => sum + p.amount, 0);
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white">Billing & Customer Payments</h1>
+          <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
+            <Receipt className="w-7 h-7 text-cyan-400" />
+            Bills & Customer Payments
+          </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Real-time audit of all customer digital & cash transactions
+            Audit, track, and manage customer invoices, receipts, and digital/cash transactions
           </p>
         </div>
 
-        <button
-          onClick={() => setShowRecordModal(true)}
-          className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          Record Offline Payment
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={fetchData}
+            disabled={loading}
+            className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition disabled:opacity-50"
+            title="Refresh bills"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+
+          <button
+            id="btn-record-offline-payment"
+            onClick={() => setShowRecordModal(true)}
+            className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-2 active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            Record Payment / Bill
+          </button>
+        </div>
       </div>
 
       {/* Revenue Card */}
-      <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between">
+      <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between shadow-lg">
         <div>
-          <span className="text-xs text-zinc-400 font-semibold">Total Revenue Collected (All Time)</span>
+          <span className="text-xs text-zinc-400 font-semibold">Total Revenue Collected</span>
           <p className="text-3xl font-black text-emerald-400 font-mono mt-1">{formatCurrency(totalCollected)}</p>
         </div>
         <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
           <DollarSign className="w-6 h-6" />
         </div>
+      </div>
+
+      {/* Search Input */}
+      <div className="relative">
+        <Search className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
+        <input
+          id="input-search-bills"
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search bills by Payment ID, Job Reference, Customer Name, Transaction Ref..."
+          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
+        />
       </div>
 
       {/* Payments Table */}
@@ -112,17 +177,18 @@ export const PaymentsManagement: React.FC = () => {
                 <th className="py-3.5 px-4 text-right">Amount</th>
                 <th className="py-3.5 px-4 text-center">Status</th>
                 <th className="py-3.5 px-4">Date & Time</th>
+                {isAdmin && <th className="py-3.5 px-4 text-center">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/50">
-              {payments.length === 0 ? (
+              {filteredPayments.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-zinc-500">
-                    No payment records in database.
+                  <td colSpan={isAdmin ? 9 : 8} className="py-12 text-center text-zinc-500">
+                    No bill or payment records found.
                   </td>
                 </tr>
               ) : (
-                payments.map((p) => (
+                filteredPayments.map((p) => (
                   <tr key={p.id} className="hover:bg-zinc-800/40 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-cyan-400">{p.id}</td>
                     <td className="py-3.5 px-4 font-mono text-zinc-300">{p.jobId}</td>
@@ -137,11 +203,28 @@ export const PaymentsManagement: React.FC = () => {
                       {formatCurrency(p.amount)}
                     </td>
                     <td className="py-3.5 px-4 text-center">
-                      <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                        PAID
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase bg-green-500/20 text-green-500 border border-green-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)] flex items-center justify-center gap-1 w-fit mx-auto">
+                        <CheckCircle2 className="w-3 h-3 text-green-500" />
+                        <span className="text-green-500 font-bold">PAID ✓</span>
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-zinc-400 text-[11px]">{formatDateTime(p.paymentDate)}</td>
+
+                    {/* Only ADMIN can see delete button */}
+                    {isAdmin && (
+                      <td className="py-3.5 px-4 text-center">
+                        <button
+                          id={`btn-delete-bill-${p.id}`}
+                          type="button"
+                          onClick={() => setBillToDelete(p)}
+                          className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 text-rose-400 hover:text-white transition"
+                          title="Permanently delete"
+                          aria-label="Permanently delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -149,6 +232,37 @@ export const PaymentsManagement: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {/* Delete Bill Confirmation Modal */}
+      {billToDelete && (
+        <PermanentDeleteModal
+          isOpen={Boolean(billToDelete)}
+          onClose={() => setBillToDelete(null)}
+          onConfirm={() => handlePermanentDelete(billToDelete)}
+          itemType="bill"
+          itemName={`Bill #${billToDelete.id}`}
+          itemDetails={
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Bill ID:</span>
+                <span className="font-mono font-bold text-cyan-400">{billToDelete.id}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Job Reference:</span>
+                <span className="font-mono text-zinc-300">{billToDelete.jobId}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Customer:</span>
+                <span className="text-white font-semibold">{billToDelete.customerName}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400">Amount:</span>
+                <span className="font-mono font-bold text-emerald-400">{formatCurrency(billToDelete.amount)}</span>
+              </div>
+            </div>
+          }
+        />
+      )}
 
       {/* Record Payment Modal */}
       {showRecordModal && (

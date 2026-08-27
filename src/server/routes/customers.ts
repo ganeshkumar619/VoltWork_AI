@@ -174,6 +174,67 @@ customerRouter.post('/', authMiddleware, requireRole('admin'), (req: any, res) =
   }
 });
 
+// PUT /api/customers/me/profile (Customer updates own address / GPS location)
+customerRouter.put('/me/profile', authMiddleware, (req: any, res) => {
+  const user = req.user;
+  const customer = db.getCustomers().find((c) => c.userId === user.id);
+  if (!customer) {
+    return res.status(404).json({ error: 'Customer profile not found' });
+  }
+
+  const {
+    address,
+    doorNo,
+    street,
+    area,
+    city,
+    district,
+    state,
+    pincode,
+    latitude,
+    longitude,
+    gpsCaptured,
+  } = req.body;
+
+  if (address !== undefined) customer.address = address;
+  if (doorNo !== undefined) customer.doorNo = doorNo;
+  if (street !== undefined) customer.street = street;
+  if (area !== undefined) customer.area = area;
+  if (city !== undefined) customer.city = city;
+  if (district !== undefined) customer.district = district;
+  if (state !== undefined) customer.state = state;
+  if (pincode !== undefined) customer.pincode = pincode;
+  if (latitude !== undefined) customer.latitude = Number(latitude);
+  if (longitude !== undefined) customer.longitude = Number(longitude);
+  if (gpsCaptured !== undefined) {
+    customer.gpsCaptured = Boolean(gpsCaptured);
+    customer.gpsCapturedAt = new Date().toISOString();
+  }
+
+  // Keep user sync
+  const dbUser = db.getUsers().find((u) => u.id === user.id);
+  if (dbUser) {
+    if (address !== undefined) dbUser.address = address;
+    if (doorNo !== undefined) dbUser.doorNo = doorNo;
+    if (street !== undefined) dbUser.street = street;
+    if (area !== undefined) dbUser.area = area;
+    if (city !== undefined) dbUser.city = city;
+    if (district !== undefined) dbUser.district = district;
+    if (state !== undefined) dbUser.state = state;
+    if (pincode !== undefined) dbUser.pincode = pincode;
+    if (latitude !== undefined) dbUser.latitude = Number(latitude);
+    if (longitude !== undefined) dbUser.longitude = Number(longitude);
+    if (gpsCaptured !== undefined) dbUser.gpsCaptured = Boolean(gpsCaptured);
+  }
+
+  db.save();
+  return res.json({
+    success: true,
+    message: 'Profile and location updated successfully',
+    customer,
+  });
+});
+
 // PUT /api/customers/:id (Admin updates customer)
 customerRouter.put('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
   const customer = db.getCustomers().find((c) => c.id === req.params.id);
@@ -181,13 +242,42 @@ customerRouter.put('/:id', authMiddleware, requireRole('admin'), (req: any, res)
     return res.status(404).json({ error: 'Customer not found' });
   }
 
-  const { name, phone, email, address, latitude, longitude, notes, status } = req.body;
+  const {
+    name,
+    phone,
+    email,
+    address,
+    doorNo,
+    street,
+    area,
+    city,
+    district,
+    state,
+    pincode,
+    latitude,
+    longitude,
+    gpsCaptured,
+    notes,
+    status,
+  } = req.body;
+
   if (name) customer.name = name;
   if (phone) customer.phone = phone;
   if (email) customer.email = email.toLowerCase();
   if (address !== undefined) customer.address = address;
+  if (doorNo !== undefined) customer.doorNo = doorNo;
+  if (street !== undefined) customer.street = street;
+  if (area !== undefined) customer.area = area;
+  if (city !== undefined) customer.city = city;
+  if (district !== undefined) customer.district = district;
+  if (state !== undefined) customer.state = state;
+  if (pincode !== undefined) customer.pincode = pincode;
   if (latitude !== undefined) customer.latitude = Number(latitude);
   if (longitude !== undefined) customer.longitude = Number(longitude);
+  if (gpsCaptured !== undefined) {
+    customer.gpsCaptured = Boolean(gpsCaptured);
+    customer.gpsCapturedAt = new Date().toISOString();
+  }
   if (notes !== undefined) customer.notes = notes;
   if (status) customer.status = status;
 
@@ -196,6 +286,16 @@ customerRouter.put('/:id', authMiddleware, requireRole('admin'), (req: any, res)
     if (name) user.name = name;
     if (phone) user.phone = phone;
     if (email) user.email = email.toLowerCase();
+    if (address !== undefined) user.address = address;
+    if (doorNo !== undefined) user.doorNo = doorNo;
+    if (street !== undefined) user.street = street;
+    if (area !== undefined) user.area = area;
+    if (city !== undefined) user.city = city;
+    if (district !== undefined) user.district = district;
+    if (state !== undefined) user.state = state;
+    if (pincode !== undefined) user.pincode = pincode;
+    if (latitude !== undefined) user.latitude = Number(latitude);
+    if (longitude !== undefined) user.longitude = Number(longitude);
     if (status) user.status = status === 'DELETED' || status === 'inactive' ? 'inactive' : 'active';
   }
 
@@ -203,11 +303,10 @@ customerRouter.put('/:id', authMiddleware, requireRole('admin'), (req: any, res)
   return res.json(customer);
 });
 
-// DELETE /api/customers/:id (Admin only)
+// DELETE /api/customers/:id (Admin only - Permanent Hard Delete)
 customerRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
   const user = req.user;
   const customerId = req.params.id;
-  const { hardDelete, reason, archiveHistory } = req.body || {};
 
   const customers = db.getCustomers();
   const customer = customers.find((c) => c.id === customerId);
@@ -221,162 +320,48 @@ customerRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, r
     return res.status(400).json({ error: 'Cannot delete your own administrator account' });
   }
 
-  // Safety Check 1: Active or Pending Jobs
+  // Hard delete customer and user record
+  const custIndex = customers.findIndex((c) => c.id === customer.id);
+  if (custIndex !== -1) {
+    customers.splice(custIndex, 1);
+  }
+  const userIndex = db.getUsers().findIndex((u) => u.id === customer.userId);
+  if (userIndex !== -1) {
+    db.getUsers().splice(userIndex, 1);
+  }
+
+  // Remove associated jobs and payments
   const jobs = db.getJobs();
-  const pendingJobs = jobs.filter(
-    (j) => j.customerId === customer.id && !j.isDeleted && ['REQUESTED', 'AI_ANALYSIS', 'ASSIGNED', 'ACCEPTED', 'ON_THE_WAY', 'REACHED', 'WORK_STARTED'].includes(j.status)
-  );
+  const remainingJobs = jobs.filter((j) => j.customerId !== customer.id);
+  jobs.length = 0;
+  jobs.push(...remainingJobs);
 
-  if (pendingJobs.length > 0) {
-    const jobIds = pendingJobs.map((j) => j.id).join(', ');
-    return res.status(400).json({
-      error: `Cannot delete customer with open service requests (${jobIds}). Please resolve or cancel open orders before deletion.`,
-      pendingJobsCount: pendingJobs.length,
-      pendingJobIds: pendingJobs.map((j) => j.id),
-    });
-  }
-
-  // Safety Check 2: Unpaid bills
-  const unpaidJobs = jobs.filter(
-    (j) => j.customerId === customer.id && !j.isDeleted && ['ADMIN_VERIFIED', 'PAYMENT_PENDING'].includes(j.status) && j.paymentStatus === 'pending'
-  );
-  if (unpaidJobs.length > 0) {
-    const unpaidAmount = unpaidJobs.reduce((sum, j) => sum + (j.finalAmount || 0), 0);
-    return res.status(400).json({
-      error: `Cannot delete customer with unpaid bills (₹${unpaidAmount} pending across ${unpaidJobs.length} job(s)). Settle invoices before deletion.`,
-      unpaidJobsCount: unpaidJobs.length,
-      unpaidAmount,
-    });
-  }
-
-  const now = new Date().toISOString();
-  const deletionReason = reason?.trim() || 'Deleted by Administrator';
-
-  if (hardDelete === true) {
-    // Hard delete
-    const custIndex = customers.findIndex((c) => c.id === customer.id);
-    if (custIndex !== -1) {
-      customers.splice(custIndex, 1);
-    }
-    const userIndex = db.getUsers().findIndex((u) => u.id === customer.userId);
-    if (userIndex !== -1) {
-      db.getUsers().splice(userIndex, 1);
-    }
-
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'HARD_DELETE_CUSTOMER',
-      details: `Admin permanently purged customer ${customer.name} (${customer.phone}). Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `Customer ${customer.name} permanently deleted from database`,
-      isHardDeleted: true,
-    });
-  } else {
-    // Soft delete
-    customer.status = 'DELETED';
-    customer.deletedAt = now;
-    customer.deletedBy = user.id;
-    customer.deletedByName = user.name;
-    customer.deletionReason = deletionReason;
-
-    const linkedUser = db.getUsers().find((u) => u.id === customer.userId);
-    if (linkedUser) {
-      linkedUser.status = 'inactive';
-    }
-
-    // Soft delete all historical jobs if archiveHistory is true (default)
-    let archivedJobsCount = 0;
-    if (archiveHistory !== false) {
-      const custJobs = jobs.filter((j) => j.customerId === customer.id && !j.isDeleted);
-      custJobs.forEach((j) => {
-        j.isDeleted = true;
-        j.deletedAt = now;
-        j.deletedBy = user.id;
-        j.deletedByName = user.name;
-        j.deletionReason = `Archived along with customer ${customer.name}`;
-        archivedJobsCount++;
-      });
-    }
-
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'DELETE_CUSTOMER',
-      details: `Admin soft-deleted customer ${customer.name} (${customer.phone}). Archived ${archivedJobsCount} history jobs. Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `Customer ${customer.name} deactivated and marked as deleted`,
-      customer,
-      archivedJobsCount,
-    });
-  }
-});
-
-// POST /api/customers/:id/restore (Admin only - restore soft-deleted customer)
-customerRouter.post('/:id/restore', authMiddleware, requireRole('admin'), (req: any, res) => {
-  const user = req.user;
-  const customerId = req.params.id;
-
-  const customers = db.getCustomers();
-  const customer = customers.find((c) => c.id === customerId);
-
-  if (!customer) {
-    return res.status(404).json({ error: 'Customer not found' });
-  }
-
-  customer.status = 'active';
-  delete (customer as any).deletedAt;
-  delete (customer as any).deletedBy;
-  delete (customer as any).deletedByName;
-  delete (customer as any).deletionReason;
-
-  const linkedUser = db.getUsers().find((u) => u.id === customer.userId);
-  if (linkedUser) {
-    linkedUser.status = 'active';
-  }
-
-  // Also restore jobs that were archived during customer deletion
-  const jobs = db.getJobs();
-  const restoredJobs = jobs.filter((j) => j.customerId === customer.id && j.isDeleted && j.deletionReason?.includes('Archived along with customer'));
-  restoredJobs.forEach((j) => {
-    j.isDeleted = false;
-    delete (j as any).deletedAt;
-    delete (j as any).deletedBy;
-    delete (j as any).deletedByName;
-    delete (j as any).deletionReason;
-  });
+  const payments = db.getPayments();
+  const remainingPayments = payments.filter((p) => p.customerId !== customer.id);
+  payments.length = 0;
+  payments.push(...remainingPayments);
 
   db.logAudit({
     userId: user.id,
     userName: user.name,
     role: 'admin',
-    action: 'RESTORE_CUSTOMER',
-    details: `Admin restored customer ${customer.name} (${customer.phone}) and ${restoredJobs.length} associated jobs`,
+    action: 'HARD_DELETE_CUSTOMER',
+    details: `Admin permanently purged customer ${customer.name} (${customer.phone}) and associated records from database.`,
   });
 
   db.save();
   return res.json({
     success: true,
-    message: `Customer ${customer.name} successfully restored to active status`,
-    customer,
+    message: 'customer permanently deleted',
+    id: customer.id,
+    isHardDeleted: true,
   });
 });
 
-// DELETE /api/customers/:id/history (Admin only - delete all history records for a customer)
+// DELETE /api/customers/:id/history (Admin only - permanently delete all history records for a customer)
 customerRouter.delete('/:id/history', authMiddleware, requireRole('admin'), (req: any, res) => {
   const user = req.user;
   const customerId = req.params.id;
-  const { reason, hardDelete } = req.body || {};
 
   const customer = db.getCustomers().find((c) => c.id === customerId);
   if (!customer) {
@@ -384,54 +369,23 @@ customerRouter.delete('/:id/history', authMiddleware, requireRole('admin'), (req
   }
 
   const jobs = db.getJobs();
-  const now = new Date().toISOString();
-  const deletionReason = reason?.trim() || `Admin deleted history for customer ${customer.name}`;
+  const customerJobs = jobs.filter((j) => j.customerId === customer.id);
+  customerJobs.forEach((j) => {
+    db.permanentDeleteJob(j.id);
+  });
 
-  if (hardDelete === true) {
-    const remainingJobs = jobs.filter((j) => j.customerId !== customer.id);
-    db.getJobs().length = 0;
-    db.getJobs().push(...remainingJobs);
+  db.logAudit({
+    userId: user.id,
+    userName: user.name,
+    role: 'admin',
+    action: 'HARD_DELETE_CUSTOMER_HISTORY',
+    details: `Admin permanently purged all historical jobs for customer ${customer.name}.`,
+  });
 
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'HARD_DELETE_CUSTOMER_HISTORY',
-      details: `Admin permanently purged all historical jobs for customer ${customer.name}. Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `All service history permanently purged for customer ${customer.name}`,
-    });
-  } else {
-    let count = 0;
-    jobs.forEach((j) => {
-      if (j.customerId === customer.id && !j.isDeleted) {
-        j.isDeleted = true;
-        j.deletedAt = now;
-        j.deletedBy = user.id;
-        j.deletedByName = user.name;
-        j.deletionReason = deletionReason;
-        count++;
-      }
-    });
-
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'DELETE_CUSTOMER_HISTORY',
-      details: `Admin soft-deleted all ${count} history records for customer ${customer.name}. Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `Soft-deleted ${count} service history records for ${customer.name}`,
-      deletedCount: count,
-    });
-  }
+  return res.json({
+    success: true,
+    message: `All service history permanently deleted for customer ${customer.name}`,
+    deletedCount: customerJobs.length,
+  });
 });
 

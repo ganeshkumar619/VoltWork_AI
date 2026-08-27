@@ -8,7 +8,7 @@ import {
   AlertCircle,
   Camera,
   Plus,
-  Trash2,
+  X,
   Send,
   Zap,
   Wrench,
@@ -215,40 +215,39 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
 
       {/* Customer Contact & Navigation Card */}
       <div className="p-5 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-3">
-        <h3 className="text-sm font-bold text-white flex items-center gap-2">
-          <Phone className="w-4 h-4 text-cyan-400" />
-          Customer Site & Contact
-        </h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <Phone className="w-4 h-4 text-cyan-400" />
+            Customer Site & Contact
+          </h3>
+          {(job.gpsCaptured || (job.latitude && job.longitude)) && (
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" />
+              GPS Captured ✓
+            </span>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div className="space-y-1">
             <span className="text-zinc-500">Customer Name:</span>
             <p className="font-bold text-white text-sm">{job.customerName}</p>
-            <p className="text-zinc-300 mt-1">{job.address}</p>
+            <p className="text-zinc-200 font-medium mt-1 leading-relaxed">{job.address}</p>
+            {job.latitude && job.longitude && (
+              <p className="text-[11px] font-mono text-cyan-400 mt-1">
+                GPS: {job.latitude.toFixed(5)}, {job.longitude.toFixed(5)}
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <a
-                href={`tel:${job.customerPhone}`}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 transition"
-              >
-                <Phone className="w-3.5 h-3.5" />
-                Call Customer ({job.customerPhone})
-              </a>
-
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                  job.address || `${job.latitude},${job.longitude}`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs flex items-center gap-2 border border-zinc-700 transition"
-              >
-                <Navigation className="w-3.5 h-3.5 text-cyan-400" />
-                GPS Map
-              </a>
-            </div>
+          <div className="flex flex-col justify-end">
+            <a
+              href={`tel:${job.customerPhone}`}
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 transition"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              Call Customer ({job.customerPhone})
+            </a>
           </div>
         </div>
       </div>
@@ -420,7 +419,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                       onClick={() => handleRemoveMaterialRow(idx)}
                       className="p-2 text-zinc-500 hover:text-rose-400"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>

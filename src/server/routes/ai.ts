@@ -488,8 +488,8 @@ aiRouter.post('/recommend-workers', authMiddleware, (req, res) => {
 
     const targetCategory = category || targetJob?.category || 'General';
     const targetSkill = requiredSkill || targetJob?.aiAnalysis?.requiredSkill || targetCategory;
-    const targetLat = latitude || targetJob?.latitude || 13.0827; // Default Chennai / urban center if null
-    const targetLng = longitude || targetJob?.longitude || 80.2707;
+    const targetLat = latitude || targetJob?.latitude || 9.1726; // Default Mudukkumeendanpatti / Kovilpatti HQ if null
+    const targetLng = longitude || targetJob?.longitude || 77.8711;
 
     const workers = db.getWorkers().filter((w) => w.status === 'active');
     const jobs = db.getJobs();

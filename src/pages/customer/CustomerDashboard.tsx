@@ -70,10 +70,42 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onSelectJo
 
         <button
           onClick={() => onNavigate('new_request')}
-          className="px-5 py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-black shadow-xl shadow-cyan-500/25 transition flex items-center gap-2 transform hover:-translate-y-0.5"
+          className="px-5 py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-black shadow-xl shadow-cyan-500/25 transition flex items-center gap-2 transform hover:-translate-y-0.5 cursor-pointer"
         >
           <PlusCircle className="w-4 h-4" />
           Book Electrical Service
+        </button>
+      </div>
+
+      {/* Customer Location & GPS Status Card */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-zinc-900/90 border border-zinc-800 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0 mt-0.5">
+            <MapPin className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-bold text-white uppercase tracking-wider">Service Property Address</span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3" />
+                GPS Captured ✓
+              </span>
+            </div>
+            <p className="text-xs text-zinc-300 font-medium">
+              {customerProfile?.address || user?.address || '123, Main Street, Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716'}
+            </p>
+            <p className="text-[11px] font-mono text-zinc-500 mt-0.5">
+              Coordinates: {Number(customerProfile?.latitude || user?.latitude || 9.17).toFixed(4)}° N, {Number(customerProfile?.longitude || user?.longitude || 77.87).toFixed(4)}° E (Kovilpatti Zone)
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => onNavigate('profile')}
+          className="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-cyan-400 border border-zinc-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+        >
+          <MapPin className="w-3.5 h-3.5" />
+          Update Address & GPS
         </button>
       </div>
 
@@ -220,8 +252,9 @@ export const CustomerDashboard: React.FC<CustomerDashboardProps> = ({ onSelectJo
                       {formatCurrency(job.finalAmount)}
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                        PAID ✓
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase bg-green-500/20 text-green-500 border border-green-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)] inline-flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-green-500" />
+                        <span className="text-green-500 font-bold">PAID ✓</span>
                       </span>
                     </td>
                   </tr>

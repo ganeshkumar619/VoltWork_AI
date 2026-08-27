@@ -20,7 +20,6 @@ import { apiRequest } from '../../lib/api.ts';
 import { StatusBadge, PriorityBadge } from '../../components/StatusBadge.tsx';
 import { JobTimeline } from '../../components/JobTimeline.tsx';
 import { AIAnalysisCard } from '../../components/AIAnalysisCard.tsx';
-import { LiveMap } from '../../components/LiveMap.tsx';
 import { InvoiceModal } from '../../components/InvoiceModal.tsx';
 import { formatCurrency, formatDateTime } from '../../lib/formatters.ts';
 import type { Job, Invoice, JobMaterial, WorkerProfile } from '../../types/index.ts';
@@ -246,20 +245,27 @@ export const JobDetailCustomer: React.FC<JobDetailCustomerProps> = ({ jobId, onB
           </div>
         </div>
 
-        {/* Right Column: Live Map & AI Safety Check */}
+        {/* Right Column: Site Address & AI Safety Check */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Live GPS Map */}
-          <LiveMap
-            customerLat={job.latitude || 13.0827}
-            customerLng={job.longitude || 80.2707}
-            customerAddress={job.address}
-            workerLat={worker?.currentLat}
-            workerLng={worker?.currentLng}
-            workerName={job.assignedWorkerName}
-            isWorkerSharingLocation={worker?.isSharingLocation}
-            locationUpdatedAt={worker?.lastLocationUpdate}
-            height="280px"
-          />
+          {/* Service Site Address Card */}
+          <div className="p-5 rounded-3xl bg-zinc-900/90 border border-zinc-800 space-y-3">
+            <h3 className="text-sm font-bold text-white flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-cyan-400" />
+              Service Site Location & Address
+            </h3>
+            <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-2 text-xs">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-zinc-500 block">
+                Customer Premise Address:
+              </span>
+              <p className="text-sm font-semibold text-zinc-200 leading-relaxed">
+                {job.address || 'Kovilpatti, Thoothukudi District, Tamilnadu - 628716'}
+              </p>
+              <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-zinc-800/80 text-zinc-400">
+                <span>Customer: <strong className="text-zinc-200">{job.customerName}</strong></span>
+                <span>Contact: <strong className="text-zinc-200">{job.customerPhone}</strong></span>
+              </div>
+            </div>
+          </div>
 
           {/* AI Analysis View */}
           {job.aiAnalysis && <AIAnalysisCard analysis={job.aiAnalysis} />}
@@ -273,8 +279,9 @@ export const JobDetailCustomer: React.FC<JobDetailCustomerProps> = ({ jobId, onB
                   <h3 className="text-base font-extrabold text-white">Verified Bill Breakdown</h3>
                 </div>
                 {isPaid ? (
-                  <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30">
-                    Payment Completed ✓
+                  <span className="text-xs px-3 py-1 rounded-full bg-green-500/20 text-green-500 font-bold border border-green-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)] flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-green-500" />
+                    <span className="text-green-500 font-bold">PAID ✓</span>
                   </span>
                 ) : (
                   <span className="text-xs px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">

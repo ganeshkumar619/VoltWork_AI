@@ -211,8 +211,8 @@ jobRouter.post('/', authMiddleware, (req: any, res) => {
       customerPhone,
       customerEmail,
       address: finalAddress || 'Location Provided via GPS',
-      latitude: latitude ? Number(latitude) : 13.0827,
-      longitude: longitude ? Number(longitude) : 80.2707,
+      latitude: latitude ? Number(latitude) : 9.1726,
+      longitude: longitude ? Number(longitude) : 77.8711,
       description: finalDescription,
       category: finalCategory,
       priority: priority || 'medium',
@@ -255,9 +255,7 @@ jobRouter.post('/', authMiddleware, (req: any, res) => {
     db.addNotification({
       recipientRole: 'admin',
       title: 'New Service Request',
-      titleTa: 'புதிய சேவை கோரிக்கை',
       message: `${customerName} requested ${finalCategory} service (${jobId})`,
-      messageTa: `${customerName} ${finalCategory} சேவையைக் கோரியுள்ளார் (${jobId})`,
       jobId,
       type: 'job_created',
     });
@@ -318,9 +316,7 @@ jobRouter.post('/:id/assign', authMiddleware, requireRole('admin'), (req: any, r
     userId: worker.userId,
     recipientRole: 'worker',
     title: 'New Job Assigned',
-    titleTa: 'புதிய பணி ஒதுக்கப்பட்டது',
     message: `You have been assigned job ${job.id} (${job.category}) at ${job.address}`,
-    messageTa: `உங்களுக்கு ${job.id} (${job.category}) பணி ${job.address} முகவரியில் ஒதுக்கப்பட்டுள்ளது`,
     jobId: job.id,
     type: 'worker_assigned',
   });
@@ -329,9 +325,7 @@ jobRouter.post('/:id/assign', authMiddleware, requireRole('admin'), (req: any, r
   db.addNotification({
     recipientRole: 'customer',
     title: 'Technician Assigned',
-    titleTa: 'தொழில்நுட்ப பணியாளர் நியமிக்கப்பட்டார்',
     message: `Electrician ${worker.name} (${worker.phone}) has been assigned to your request (${job.id}).`,
-    messageTa: `மின் பணியாளர் ${worker.name} உங்கள் கோரிக்கைக்கு நியமிக்கப்பட்டுள்ளார் (${job.id}).`,
     jobId: job.id,
     type: 'worker_assigned',
   });
@@ -378,9 +372,7 @@ const handleWorkerStatusUpdate = (req: any, res: any) => {
     db.addNotification({
       recipientRole: 'admin',
       title: 'Job Rejected by Electrician',
-      titleTa: 'பணியாளரால் பணி நிராகரிக்கப்பட்டது',
       message: `${worker.name} could not accept job ${job.id}. Please reassign.`,
-      messageTa: `${worker.name} ${job.id} பணியை ஏற்க முடியவில்லை. தயவுசெய்து மீண்டும் ஒதுக்கவும்.`,
       jobId: job.id,
       type: 'worker_rejected',
     });
@@ -433,33 +425,26 @@ const handleWorkerStatusUpdate = (req: any, res: any) => {
 
   // Notify customer with helpful status message
   let notifMsg = `Job ${job.id} status is now ${status}`;
-  let notifMsgTa = `பணி ${job.id} நிலை இப்போது ${status}`;
   let notifType: any = 'work_started';
 
   if (status === 'ACCEPTED') {
     notifMsg = `${worker.name} has accepted your service request.`;
-    notifMsgTa = `${worker.name} உங்கள் சேவை கோரிக்கையை ஏற்றுக்கொண்டார்.`;
     notifType = 'worker_accepted';
   } else if (status === 'ON_THE_WAY') {
     notifMsg = `${worker.name} is on the way to your location.`;
-    notifMsgTa = `${worker.name} உங்கள் இடத்திற்கு வந்துகொண்டிருக்கிறார்.`;
     notifType = 'worker_on_the_way';
   } else if (status === 'REACHED') {
     notifMsg = `${worker.name} has reached your service location.`;
-    notifMsgTa = `${worker.name} உங்கள் சேவை இடத்தை அடைந்துள்ளார்.`;
     notifType = 'worker_reached';
   } else if (status === 'WORK_STARTED') {
     notifMsg = `${worker.name} has started the electrical repair work.`;
-    notifMsgTa = `${worker.name} மின் பழுதுபார்ப்பு பணியைத் தொடங்கியுள்ளார்.`;
     notifType = 'work_started';
   }
 
   db.addNotification({
     recipientRole: 'customer',
     title: 'Service Status Update',
-    titleTa: 'சேவை நிலை புதுப்பிப்பு',
     message: notifMsg,
-    messageTa: notifMsgTa,
     jobId: job.id,
     type: notifType,
   });
@@ -576,9 +561,7 @@ const handleWorkerComplete = (req: any, res: any) => {
   db.addNotification({
     recipientRole: 'admin',
     title: 'Job Completed - Verification Required',
-    titleTa: 'பணி முடிந்தது - நிர்வாக சரிபார்ப்பு தேவை',
     message: `${worker.name} completed job ${job.id}. Please review materials, labour and set final bill amount.`,
-    messageTa: `${worker.name} ${job.id} பணியை முடித்தார். பொருட்கள், கூலியை சரிபார்த்து இறுதி தொகையை ஒப்புதல் அளிக்கவும்.`,
     jobId: job.id,
     type: 'work_completed',
   });
@@ -689,9 +672,7 @@ const handleAdminVerify = (req: any, res: any) => {
   db.addNotification({
     recipientRole: 'customer',
     title: 'Bill Approved & Ready',
-    titleTa: 'ரசீது ஒப்புதல் அளிக்கப்பட்டது',
     message: `Your electrical service (${job.id}) bill of ₹${finalAmount} has been approved. You can now view invoice and make payment.`,
-    messageTa: `உங்கள் மின் சேவை (${job.id}) ₹${finalAmount} ரசீது ஒப்புதல் அளிக்கப்பட்டது. நீங்கள் தொகையை செலுத்தலாம்.`,
     jobId: job.id,
     type: 'bill_approved',
   });
@@ -736,162 +717,56 @@ const isJobOlderThanSevenYears = (createdAtStr?: string): boolean => {
   return Date.now() - createdDate > sevenYearsMs;
 };
 
-// DELETE /api/jobs/:id (Admin only - Delete single service history / job)
+// DELETE /api/jobs/:id (Admin only - Permanent Hard Delete single service history / job)
 jobRouter.delete('/:id', authMiddleware, requireRole('admin'), (req: any, res) => {
   const user = req.user;
   const jobId = req.params.id;
-  const { hardDelete, reason } = req.body || {};
 
-  const jobs = db.getJobs();
-  const job = jobs.find((j) => j.id === jobId);
-
+  const job = db.getJobs().find((j) => j.id === jobId);
   if (!job) {
     return res.status(404).json({ error: 'Job not found' });
   }
 
-  // 1. Restriction: History older than 7 years cannot be deleted (Statutory tax compliance)
-  if (isJobOlderThanSevenYears(job.createdAt)) {
-    return res.status(400).json({
-      error: `Cannot delete service history record (${job.id}) older than 7 years. Mandatory record retention required for statutory compliance.`,
-    });
-  }
+  const customerName = job.customerName;
+  const category = job.category;
 
-  const now = new Date().toISOString();
-  const deletionReason = reason?.trim() || 'Deleted by Administrator';
-
-  if (hardDelete === true) {
-    // Hard delete: Remove permanently
-    const jobIndex = jobs.findIndex((j) => j.id === job.id);
-    if (jobIndex !== -1) {
-      jobs.splice(jobIndex, 1);
-    }
-    // Remove related materials, status history, invoices
-    const materials = db.getJobMaterials();
-    const remainingMaterials = materials.filter((m) => m.jobId !== job.id);
-    materials.length = 0;
-    materials.push(...remainingMaterials);
-
-    const history = db.getJobStatusHistory();
-    const remainingHist = history.filter((h) => h.jobId !== job.id);
-    history.length = 0;
-    history.push(...remainingHist);
-
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'HARD_DELETE_HISTORY',
-      jobId: job.id,
-      details: `Admin permanently purged job/history ${job.id} (${job.category} for ${job.customerName}). Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `Job record ${job.id} permanently removed from database`,
-      isHardDeleted: true,
-    });
-  } else {
-    // Soft delete
-    job.isDeleted = true;
-    job.deletedAt = now;
-    job.deletedBy = user.id;
-    job.deletedByName = user.name;
-    job.deletionReason = deletionReason;
-
-    db.logAudit({
-      userId: user.id,
-      userName: user.name,
-      role: 'admin',
-      action: 'DELETE_HISTORY',
-      jobId: job.id,
-      details: `Admin soft-deleted service record ${job.id} (${job.category} - ${job.customerName}). Reason: ${deletionReason}`,
-    });
-
-    db.save();
-    return res.json({
-      success: true,
-      message: `Service history ${job.id} soft-deleted`,
-      job,
-    });
-  }
-});
-
-// POST /api/jobs/:id/restore (Admin only - Restore soft-deleted job)
-jobRouter.post('/:id/restore', authMiddleware, requireRole('admin'), (req: any, res) => {
-  const user = req.user;
-  const jobId = req.params.id;
-
-  const jobs = db.getJobs();
-  const job = jobs.find((j) => j.id === jobId);
-
-  if (!job) {
+  const deleted = db.permanentDeleteJob(jobId);
+  if (!deleted) {
     return res.status(404).json({ error: 'Job not found' });
   }
-
-  job.isDeleted = false;
-  delete job.deletedAt;
-  delete job.deletedBy;
-  delete job.deletedByName;
-  delete job.deletionReason;
 
   db.logAudit({
     userId: user.id,
     userName: user.name,
     role: 'admin',
-    action: 'RESTORE_HISTORY',
-    jobId: job.id,
-    details: `Admin restored service history ${job.id} (${job.category} - ${job.customerName})`,
+    action: 'HARD_DELETE_HISTORY',
+    jobId,
+    details: `Admin permanently purged job/history ${jobId} (${category} for ${customerName}). Record removed from database.`,
   });
 
-  db.save();
   return res.json({
     success: true,
-    message: `Job record ${job.id} restored successfully`,
-    job,
+    message: 'history permanently deleted',
+    id: jobId,
+    isHardDeleted: true,
   });
 });
 
-// POST /api/jobs/bulk-delete (Admin only - Delete multiple history records)
+// POST /api/jobs/bulk-delete (Admin only - Permanently delete multiple history records)
 jobRouter.post('/bulk-delete', authMiddleware, requireRole('admin'), (req: any, res) => {
   const user = req.user;
-  const { jobIds, reason, hardDelete } = req.body || {};
+  const { jobIds } = req.body || {};
 
   if (!Array.isArray(jobIds) || jobIds.length === 0) {
     return res.status(400).json({ error: 'Array of jobIds is required for bulk deletion' });
   }
 
-  const jobs = db.getJobs();
-  const now = new Date().toISOString();
-  const deletionReason = reason?.trim() || `Bulk deleted by Administrator (${jobIds.length} items)`;
-
   let deletedCount = 0;
-  const skippedIds: string[] = [];
   const processedIds: string[] = [];
 
   jobIds.forEach((id) => {
-    const job = jobs.find((j) => j.id === id);
-    if (!job) return;
-
-    // Check 7 year rule
-    if (isJobOlderThanSevenYears(job.createdAt)) {
-      skippedIds.push(id);
-      return;
-    }
-
-    if (hardDelete === true) {
-      const idx = jobs.findIndex((j) => j.id === id);
-      if (idx !== -1) {
-        jobs.splice(idx, 1);
-        deletedCount++;
-        processedIds.push(id);
-      }
-    } else {
-      job.isDeleted = true;
-      job.deletedAt = now;
-      job.deletedBy = user.id;
-      job.deletedByName = user.name;
-      job.deletionReason = deletionReason;
+    const success = db.permanentDeleteJob(id);
+    if (success) {
       deletedCount++;
       processedIds.push(id);
     }
@@ -901,60 +776,15 @@ jobRouter.post('/bulk-delete', authMiddleware, requireRole('admin'), (req: any, 
     userId: user.id,
     userName: user.name,
     role: 'admin',
-    action: hardDelete ? 'HARD_DELETE_HISTORY' : 'BULK_DELETE_HISTORY',
-    details: `Admin ${hardDelete ? 'permanently purged' : 'soft-deleted'} ${deletedCount} history records (${processedIds.join(', ')}). Reason: ${deletionReason}`,
+    action: 'HARD_DELETE_HISTORY',
+    details: `Admin permanently purged ${deletedCount} history records (${processedIds.join(', ')}). Records removed from database.`,
   });
 
-  db.save();
   return res.json({
     success: true,
     deletedCount,
     processedIds,
-    skippedIds,
-    message: `Successfully deleted ${deletedCount} history records.${skippedIds.length > 0 ? ` (${skippedIds.length} skipped due to 7-year statutory retention)` : ''}`,
-  });
-});
-
-// POST /api/jobs/bulk-restore (Admin only - Restore multiple history records)
-jobRouter.post('/bulk-restore', authMiddleware, requireRole('admin'), (req: any, res) => {
-  const user = req.user;
-  const { jobIds } = req.body || {};
-
-  if (!Array.isArray(jobIds) || jobIds.length === 0) {
-    return res.status(400).json({ error: 'Array of jobIds is required for bulk restore' });
-  }
-
-  const jobs = db.getJobs();
-  let restoredCount = 0;
-  const processedIds: string[] = [];
-
-  jobIds.forEach((id) => {
-    const job = jobs.find((j) => j.id === id);
-    if (job && job.isDeleted) {
-      job.isDeleted = false;
-      delete job.deletedAt;
-      delete job.deletedBy;
-      delete job.deletedByName;
-      delete job.deletionReason;
-      restoredCount++;
-      processedIds.push(id);
-    }
-  });
-
-  db.logAudit({
-    userId: user.id,
-    userName: user.name,
-    role: 'admin',
-    action: 'BULK_RESTORE_HISTORY',
-    details: `Admin restored ${restoredCount} history records (${processedIds.join(', ')})`,
-  });
-
-  db.save();
-  return res.json({
-    success: true,
-    restoredCount,
-    processedIds,
-    message: `Successfully restored ${restoredCount} history records`,
+    message: `${deletedCount} history records permanently deleted`,
   });
 });
 

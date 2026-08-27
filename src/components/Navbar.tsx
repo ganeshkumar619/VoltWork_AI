@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
-import { Zap, Globe, LogOut, User as UserIcon, Menu, X, Shield, Wrench } from 'lucide-react';
+import { Zap, LogOut, User as UserIcon, Menu, X, Shield, Wrench, KeyRound } from 'lucide-react';
 import { useAuth } from '../lib/auth.tsx';
 import { useI18n } from '../lib/i18n.tsx';
 import { NotificationCenter } from './NotificationCenter.tsx';
+import { AdminChangePasswordModal } from './AdminChangePasswordModal.tsx';
+import { AdminSiteProfileModal } from './AdminSiteProfileModal.tsx';
 
 interface NavbarProps {
   currentTab?: string;
@@ -18,16 +20,20 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSelectJob,
 }) => {
   const { user, logout, isAuthenticated, role } = useAuth();
-  const { language, setLanguage, t } = useI18n();
+  const { t } = useI18n();
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
+  const [siteLocationModalOpen, setSiteLocationModalOpen] = useState(false);
+
+  const [publicMobileMenuOpen, setPublicMobileMenuOpen] = useState(false);
 
   // Role-specific primary navigation links
   const navLinks = !isAuthenticated
     ? [
-        { id: 'features', label: 'PLATFORM' },
+        { id: 'platform', label: 'PLATFORM' },
         { id: 'workflow', label: 'WORKFLOW' },
-        { id: 'roles', label: 'ACCESS' },
-        { id: 'pricing', label: 'COVERAGE' },
+        { id: 'access', label: 'ACCESS' },
+        { id: 'coverage', label: 'COVERAGE' },
       ]
     : role === 'admin'
     ? [
@@ -63,7 +69,7 @@ export const Navbar: React.FC<NavbarProps> = ({
     <header className="sticky top-0 z-40 w-full h-16 bg-white/5 backdrop-blur-md border-b border-white/10 px-4 sm:px-6 flex items-center justify-between transition-all">
       {/* ZONE 1: BRAND TITLE */}
       <div className="flex items-center gap-3">
-        {isAuthenticated && (
+        {isAuthenticated ? (
           <button
             type="button"
             onClick={onOpenMobileMenu}
@@ -71,6 +77,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             aria-label="Toggle Navigation"
           >
             <Menu className="w-5 h-5" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPublicMobileMenuOpen(!publicMobileMenuOpen)}
+            className="md:hidden p-2 rounded-lg bg-white/5 border border-white/10 text-slate-400 hover:text-white"
+            aria-label="Toggle Navigation"
+          >
+            {publicMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         )}
 
@@ -114,16 +129,6 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* ZONE 3: PRIMARY ACTIONS & PROFILE */}
       <div className="flex items-center gap-3 sm:gap-4">
-        {/* Bilingual Language Switcher */}
-        <button
-          onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')}
-          className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition"
-          title="Switch Language / மொழி மாற்றுக"
-        >
-          <Globe className="w-3.5 h-3.5 text-cyan-400" />
-          <span className="font-mono text-[11px]">{language === 'en' ? 'தமிழ்' : 'ENGLISH'}</span>
-        </button>
-
         {isAuthenticated ? (
           <>
             {/* Notification Center */}
@@ -170,6 +175,32 @@ export const Navbar: React.FC<NavbarProps> = ({
                         Dashboard
                       </button>
 
+                      {role === 'admin' && (
+                        <>
+                          <button
+                            onClick={() => {
+                              setProfileDropdownOpen(false);
+                              setSiteLocationModalOpen(true);
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-white/10 text-slate-300 hover:text-white transition flex items-center gap-2 cursor-pointer"
+                          >
+                            <Shield className="w-3.5 h-3.5 text-cyan-400" />
+                            Site & Location Settings
+                          </button>
+
+                          <button
+                            onClick={() => {
+                              setProfileDropdownOpen(false);
+                              setChangePasswordOpen(true);
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-lg text-xs hover:bg-white/10 text-slate-300 hover:text-white transition flex items-center gap-2 cursor-pointer"
+                          >
+                            <KeyRound className="w-3.5 h-3.5 text-cyan-400" />
+                            Change Password
+                          </button>
+                        </>
+                      )}
+
                       <button
                         onClick={() => {
                           setProfileDropdownOpen(false);
@@ -186,6 +217,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </div>
             </div>
+
+            {/* Admin Modals */}
+            {role === 'admin' && (
+              <>
+                <AdminChangePasswordModal
+                  isOpen={changePasswordOpen}
+                  onClose={() => setChangePasswordOpen(false)}
+                  isMandatory={false}
+                />
+                <AdminSiteProfileModal
+                  isOpen={siteLocationModalOpen}
+                  onClose={() => setSiteLocationModalOpen(false)}
+                />
+              </>
+            )}
           </>
         ) : (
           <div className="flex items-center gap-2">
@@ -204,6 +250,54 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         )}
       </div>
+
+      {/* Public Mobile Navigation Drawer */}
+      {!isAuthenticated && publicMobileMenuOpen && (
+        <div className="absolute top-16 left-0 w-full bg-[#0b1120]/95 border-b border-white/10 backdrop-blur-xl p-4 flex flex-col gap-3 md:hidden z-50 shadow-2xl animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex flex-col gap-1">
+            {navLinks.map((link) => {
+              const isActive = currentTab === link.id;
+              return (
+                <button
+                  key={link.id}
+                  onClick={() => {
+                    setPublicMobileMenuOpen(false);
+                    onSelectTab && onSelectTab(link.id);
+                  }}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase transition cursor-pointer ${
+                    isActive
+                      ? 'text-cyan-400 bg-cyan-500/10 border border-cyan-500/30'
+                      : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {link.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="pt-3 border-t border-white/10 flex items-center gap-2">
+            <button
+              onClick={() => {
+                setPublicMobileMenuOpen(false);
+                onSelectTab && onSelectTab('login');
+              }}
+              className="flex-1 py-2 rounded-xl text-xs font-bold text-slate-300 bg-white/5 border border-white/10 hover:text-white hover:bg-white/10 transition text-center"
+            >
+              {t('login', 'Login')}
+            </button>
+            <button
+              onClick={() => {
+                setPublicMobileMenuOpen(false);
+                onSelectTab && onSelectTab('register');
+              }}
+              className="flex-1 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black shadow-[0_0_12px_rgba(34,211,238,0.4)] transition uppercase tracking-tight text-center"
+            >
+              {t('sign_up', 'Sign Up')}
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 };

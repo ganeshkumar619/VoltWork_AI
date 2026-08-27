@@ -77,13 +77,16 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
 export const useToast = () => {
   const context = useContext(ToastContext);
-  if (!context) {
-    // Fallback if not inside provider
-    return {
-      showToast: (msg: string) => {
-        console.log('Toast:', msg);
-      },
-    };
-  }
-  return context;
+  const showToast = context?.showToast || ((msg: string) => console.log('Toast:', msg));
+  return {
+    showToast,
+    toast: {
+      success: (msg: string, title?: string) => showToast(msg, 'success', title),
+      error: (msg: string, title?: string) => showToast(msg, 'error', title),
+      info: (msg: string, title?: string) => showToast(msg, 'info', title),
+    },
+    success: (msg: string, title?: string) => showToast(msg, 'success', title),
+    error: (msg: string, title?: string) => showToast(msg, 'error', title),
+    info: (msg: string, title?: string) => showToast(msg, 'info', title),
+  };
 };

@@ -13,11 +13,16 @@ import {
   Zap,
   RefreshCw,
   AlertTriangle,
+  MapPin,
+  Compass,
+  Radio,
+  Settings,
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
-import { formatCurrency, formatDate, formatDateTime } from '../../lib/formatters.ts';
+import { formatCurrency, formatDate, formatDateTime, formatTimeIST, formatDateIST } from '../../lib/formatters.ts';
 import { StatusBadge, PriorityBadge } from '../../components/StatusBadge.tsx';
-import type { BusinessAnalytics, Job } from '../../types/index.ts';
+import { AdminSiteProfileModal } from '../../components/AdminSiteProfileModal.tsx';
+import type { BusinessAnalytics, Job, CompanySettings } from '../../types/index.ts';
 import { useI18n } from '../../lib/i18n.tsx';
 
 interface AdminDashboardProps {
@@ -30,16 +35,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onSelectJob, onN
   const [analytics, setAnalytics] = useState<BusinessAnalytics | null>(null);
   const [recentJobs, setRecentJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
+  const [companySettings, setCompanySettings] = useState<CompanySettings | null>(null);
+  const [siteModalOpen, setSiteModalOpen] = useState(false);
+
+  // Live IST Clock
+  const [timeIST, setTimeIST] = useState(formatTimeIST());
+  const [dateIST, setDateIST] = useState(formatDateIST());
+
+  useEffect(() => {
+    const clockTimer = setInterval(() => {
+      setTimeIST(formatTimeIST());
+      setDateIST(formatDateIST());
+    }, 1000);
+    return () => clearInterval(clockTimer);
+  }, []);
 
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [statsData, jobsData] = await Promise.all([
+      const [statsData, jobsData, settingsData] = await Promise.all([
         apiRequest('/api/analytics'),
         apiRequest('/api/jobs'),
+        apiRequest('/api/settings/company').catch(() => null),
       ]);
       setAnalytics(statsData);
       setRecentJobs(Array.isArray(jobsData) ? jobsData.slice(0, 6) : []);
+      if (settingsData) setCompanySettings(settingsData);
     } catch (err) {
       console.error('Failed to load admin dashboard data:', err);
     } finally {
@@ -68,6 +89,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onSelectJob, onN
 
         <div className="flex items-center gap-3">
           <button
+            onClick={() => setSiteModalOpen(true)}
+            className="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-cyan-300 hover:text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer"
+          >
+            <MapPin className="w-4 h-4 text-cyan-400" />
+            <span>Site Location</span>
+          </button>
+
+          <button
             onClick={fetchData}
             disabled={loading}
             className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 transition cursor-pointer"
@@ -82,6 +111,60 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onSelectJob, onN
           >
             <Briefcase className="w-4 h-4" />
             Manage All Jobs
+          </button>
+        </div>
+      </div>
+
+      {/* Admin Site Location & Operations Hub Banner */}
+      <div className="p-5 rounded-2xl bg-gradient-to-r from-[#090e1a] via-[#091122] to-[#041527] border border-cyan-500/30 backdrop-blur-md shadow-xl flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 shrink-0 shadow-[0_0_15px_rgba(34,211,238,0.2)]">
+            <MapPin className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-black text-white uppercase tracking-wider">
+                Admin Operations Base:
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-bold border border-cyan-500/40">
+                PIN: {companySettings?.adminLocation?.pincode || '628716'}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold border border-emerald-500/30">
+                GPS: {companySettings?.adminLocation?.latitude || '9.17'}°N, {companySettings?.adminLocation?.longitude || '77.87'}°E
+              </span>
+            </div>
+            <p className="text-xs text-slate-300 font-medium mt-1">
+              {companySettings?.adminLocation?.formattedAddress ||
+                'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716'}
+            </p>
+            <div className="flex items-center gap-4 text-[11px] text-slate-400 mt-1.5 flex-wrap">
+              <span className="flex items-center gap-1 text-slate-300">
+                <Radio className="w-3 h-3 text-cyan-400" />
+                Service Area: {companySettings?.serviceArea?.defaultLocation || 'Kovilpatti, Thoothukudi District, Tamilnadu - 628716'}
+              </span>
+              <span>•</span>
+              <span>Radius: {companySettings?.serviceArea?.serviceRadiusKm || 25} km</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Live IST Real-time Widget */}
+        <div className="flex items-center gap-3">
+          <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-right">
+            <div className="flex items-center justify-end gap-1.5 font-mono text-xs font-bold text-cyan-300">
+              <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_6px_#10b981]" />
+              <span>{timeIST}</span>
+              <span className="text-[10px] text-slate-400 font-sans">IST</span>
+            </div>
+            <div className="text-[10px] text-slate-400 font-mono mt-0.5">{dateIST} (UTC+5:30)</div>
+          </div>
+
+          <button
+            onClick={() => setSiteModalOpen(true)}
+            className="p-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 hover:text-white transition"
+            title="Configure Site & Location Settings"
+          >
+            <Settings className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -336,6 +419,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onSelectJob, onN
           </div>
         </div>
       </div>
+
+      {/* Admin Site Location & Settings Modal */}
+      <AdminSiteProfileModal
+        isOpen={siteModalOpen}
+        onClose={() => setSiteModalOpen(false)}
+        onSettingsUpdated={fetchData}
+      />
     </div>
   );
 };
