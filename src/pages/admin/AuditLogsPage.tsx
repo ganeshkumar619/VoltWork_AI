@@ -2,9 +2,11 @@ import React, { useState, useEffect } from 'react';
 import { ShieldAlert, Search, Clock, User, Shield, Trash2, RotateCcw, AlertTriangle, Filter } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
 import { formatDateTime } from '../../lib/formatters.ts';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { AuditLog } from '../../types/index.ts';
 
 export const AuditLogsPage: React.FC = () => {
+  const { t } = useI18n();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -85,9 +87,12 @@ export const AuditLogsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-white">System Security & Audit Trail</h1>
+        <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
+          <ShieldAlert className="w-7 h-7 text-cyan-400" />
+          {t('Audit Trail', 'System Security & Audit Trail')}
+        </h1>
         <p className="text-xs text-zinc-400 mt-1">
-          Immutable event log tracking administrative deletions, restorations, billing verifications, and user actions
+          {t('Immutable event log tracking administrative deletions, restorations, billing verifications, and user actions', 'Immutable event log tracking administrative deletions, restorations, billing verifications, and user actions')}
         </p>
       </div>
 
@@ -98,7 +103,7 @@ export const AuditLogsPage: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search audit trail by operator, action event, job ID, or details..."
+            placeholder={t('Search audit trail by operator, action event, job ID, or details...', 'Search audit trail by operator, action event, job ID, or details...')}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
           />
         </div>
@@ -106,10 +111,10 @@ export const AuditLogsPage: React.FC = () => {
         {/* Action filter tabs */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
           {[
-            { id: 'all', label: `All Events (${logs.length})` },
-            { id: 'deletions', label: `Deletions (${logs.filter((l) => l.action.toLowerCase().includes('delete')).length})` },
-            { id: 'restores', label: `Restorations (${logs.filter((l) => l.action.toLowerCase().includes('restore')).length})` },
-            { id: 'approvals', label: 'Billing & Approvals' },
+            { id: 'all', label: `${t('All Events', 'All Events')} (${logs.length})` },
+            { id: 'deletions', label: `${t('Deletions', 'Deletions')} (${logs.filter((l) => l.action.toLowerCase().includes('delete')).length})` },
+            { id: 'restores', label: `${t('Restorations', 'Restorations')} (${logs.filter((l) => l.action.toLowerCase().includes('restore')).length})` },
+            { id: 'approvals', label: t('Billing & Approvals', 'Billing & Approvals') },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -131,19 +136,19 @@ export const AuditLogsPage: React.FC = () => {
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-950/60 text-zinc-400 font-medium">
-                <th className="py-3.5 px-4">Timestamp</th>
-                <th className="py-3.5 px-4">Operator</th>
-                <th className="py-3.5 px-4">Role</th>
-                <th className="py-3.5 px-4">Action Event</th>
-                <th className="py-3.5 px-4">Job Reference</th>
-                <th className="py-3.5 px-4">Audit Trail Details</th>
+                <th className="py-3.5 px-4">{t('Timestamp', 'Timestamp')}</th>
+                <th className="py-3.5 px-4">{t('Operator', 'Operator')}</th>
+                <th className="py-3.5 px-4">{t('Role', 'Role')}</th>
+                <th className="py-3.5 px-4">{t('Action Event', 'Action Event')}</th>
+                <th className="py-3.5 px-4">{t('Job Reference', 'Job Reference')}</th>
+                <th className="py-3.5 px-4">{t('Audit Trail Details', 'Audit Trail Details')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/50">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-12 text-center text-zinc-500">
-                    No matching audit records found.
+                    {t('No matching audit records found.', 'No matching audit records found.')}
                   </td>
                 </tr>
               ) : (
@@ -155,12 +160,12 @@ export const AuditLogsPage: React.FC = () => {
                     <td className="py-3.5 px-4 font-semibold text-white">{log.userName}</td>
                     <td className="py-3.5 px-4">
                       <span className="text-[10px] px-2 py-0.5 rounded font-mono uppercase bg-zinc-800 text-zinc-300">
-                        {log.role}
+                        {t(log.role, log.role)}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">{getActionBadge(log.action)}</td>
                     <td className="py-3.5 px-4 font-mono text-cyan-400">{log.jobId || '—'}</td>
-                    <td className="py-3.5 px-4 text-zinc-300 max-w-md">{log.details}</td>
+                    <td className="py-3.5 px-4 text-zinc-300 max-w-md">{t(log.details, log.details)}</td>
                   </tr>
                 ))
               )}
@@ -171,3 +176,4 @@ export const AuditLogsPage: React.FC = () => {
     </div>
   );
 };
+

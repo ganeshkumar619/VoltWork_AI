@@ -19,11 +19,13 @@ import { useAuth } from '../../lib/auth.tsx';
 import { apiRequest } from '../../lib/api.ts';
 import { formatDate, formatCurrency } from '../../lib/formatters.ts';
 import { useToast } from '../../components/ToastNotification.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { WorkerProfile } from '../../types/index.ts';
 
 export const WorkerProfilePage: React.FC = () => {
   const { user, refreshUser } = useAuth();
   const { showToast } = useToast();
+  const { t } = useI18n();
 
   const [profile, setProfile] = useState<WorkerProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -101,11 +103,11 @@ export const WorkerProfilePage: React.FC = () => {
         }),
       });
 
-      showToast('Worker profile updated successfully', 'success', 'Profile Saved');
+      showToast(t('Profile updated successfully', 'Worker profile updated successfully'), 'success', t('Profile Saved', 'Profile Saved'));
       await refreshUser();
       await fetchProfile();
     } catch (err: any) {
-      showToast(err.message || 'Failed to update profile', 'error');
+      showToast(err.message || t('Failed to update profile', 'Failed to update profile'), 'error');
     } finally {
       setSaving(false);
     }
@@ -118,10 +120,10 @@ export const WorkerProfilePage: React.FC = () => {
         method: 'PUT',
         body: JSON.stringify({ availability: newStatus }),
       });
-      showToast(`Work status set to ${newStatus.replace('_', ' ').toUpperCase()}`, 'success');
+      showToast(`${t('Work status set to', 'Work status set to')} ${t(newStatus, newStatus.replace('_', ' ').toUpperCase())}`, 'success');
       await fetchProfile();
     } catch (err: any) {
-      showToast(err.message || 'Failed to update status', 'error');
+      showToast(err.message || t('Failed to update status', 'Failed to update status'), 'error');
     }
   };
 
@@ -129,7 +131,7 @@ export const WorkerProfilePage: React.FC = () => {
     return (
       <div className="py-20 text-center text-xs text-zinc-400">
         <span className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin inline-block mb-3" />
-        <p>Loading Electrician Profile from Database...</p>
+        <p>{t('Loading Electrician Profile from Database...', 'Loading Electrician Profile from Database...')}</p>
       </div>
     );
   }
@@ -149,27 +151,27 @@ export const WorkerProfilePage: React.FC = () => {
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] font-bold uppercase tracking-wider mb-1">
               <Zap className="w-3 h-3" />
-              <span>Certified Field Technician</span>
+              <span>{t('Certified Field Technician', 'Certified Field Technician')}</span>
             </div>
-            <h1 className="text-2xl font-black text-white">{name || 'Technician'}</h1>
+            <h1 className="text-2xl font-black text-white">{name || t('Technician', 'Technician')}</h1>
             <p className="text-xs text-zinc-400 mt-0.5">
-              Member Since: <strong className="text-zinc-200">{formatDate(profile?.joiningDate || user?.createdAt)}</strong>
+              {t('Member Since', 'Member Since')}: <strong className="text-zinc-200">{formatDate(profile?.joiningDate || user?.createdAt)}</strong>
             </p>
           </div>
         </div>
 
         {/* Quick Status Pill */}
         <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-400 font-semibold">Duty Status:</span>
+          <span className="text-xs text-zinc-400 font-semibold">{t('Duty Status', 'Duty Status')}:</span>
           <select
             value={availability}
             onChange={(e) => handleQuickAvailability(e.target.value as any)}
             className="px-3 py-1.5 rounded-xl bg-zinc-950 border border-cyan-500/40 text-cyan-300 font-bold text-xs focus:outline-none"
           >
-            <option value="available">🟢 Available for Dispatch</option>
-            <option value="busy">🟡 Busy on Field Work</option>
-            <option value="on_duty">🔵 On Duty</option>
-            <option value="offline">⚪ Off Duty / Offline</option>
+            <option value="available">🟢 {t('Available for Dispatch', 'Available for Dispatch')}</option>
+            <option value="busy">🟡 {t('Busy on Field Work', 'Busy on Field Work')}</option>
+            <option value="on_duty">🔵 {t('On Duty', 'On Duty')}</option>
+            <option value="offline">⚪ {t('Off Duty / Offline', 'Off Duty / Offline')}</option>
           </select>
         </div>
       </div>
@@ -177,38 +179,38 @@ export const WorkerProfilePage: React.FC = () => {
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs font-semibold text-zinc-400">Total Completed Jobs</span>
+          <span className="text-xs font-semibold text-zinc-400">{t('Total completed jobs', 'Total Completed Jobs')}</span>
           <p className="text-2xl font-black text-emerald-400 font-mono mt-1">
             {profile?.completedJobsCount || 0}
           </p>
-          <span className="text-[11px] text-zinc-500 mt-1 block">Verified & Settled</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">{t('AI Verified', 'Verified & Settled')}</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs font-semibold text-zinc-400">Service Rating</span>
+          <span className="text-xs font-semibold text-zinc-400">{t('Service Rating', 'Service Rating')}</span>
           <div className="flex items-center gap-1.5 mt-1">
             <Star className="w-5 h-5 text-amber-400 fill-amber-400" />
             <span className="text-2xl font-black text-amber-400 font-mono">
               {profile?.rating || '5.0'}
             </span>
           </div>
-          <span className="text-[11px] text-zinc-500 mt-1 block">Customer Feedback</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">{t('Customer Feedback', 'Customer Feedback')}</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs font-semibold text-zinc-400">Experience</span>
+          <span className="text-xs font-semibold text-zinc-400">{t('Experience', 'Experience')}</span>
           <p className="text-2xl font-black text-cyan-400 font-mono mt-1">
-            {profile?.experienceYears || experienceYears} Yrs
+            {profile?.experienceYears || experienceYears} {t('Yrs', 'Yrs')}
           </p>
-          <span className="text-[11px] text-zinc-500 mt-1 block">Licensed Experience</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">{t('Licensed Experience', 'Licensed Experience')}</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs font-semibold text-zinc-400">Monthly Basic Base</span>
+          <span className="text-xs font-semibold text-zinc-400">{t('Basic Salary', 'Monthly Basic Base')}</span>
           <p className="text-2xl font-black text-purple-400 font-mono mt-1">
             {formatCurrency(profile?.basicSalary || 18000)}
           </p>
-          <span className="text-[11px] text-zinc-500 mt-1 block">+ {profile?.commissionRate || 10}% Commission</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">+ {profile?.commissionRate || 10}% {t('Commission', 'Commission')}</span>
         </div>
       </div>
 
@@ -217,11 +219,11 @@ export const WorkerProfilePage: React.FC = () => {
         <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <User className="w-5 h-5 text-cyan-400" />
-            Technician Profile Details (Database Record)
+            {t('Technician Profile Details (Database Record)', 'Technician Profile Details (Database Record)')}
           </h2>
           <span className="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-semibold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Live Synced
+            {t('Live Synced', 'Live Synced')}
           </span>
         </div>
 
@@ -230,7 +232,7 @@ export const WorkerProfilePage: React.FC = () => {
             {/* Full Name */}
             <div>
               <label className="block text-zinc-400 font-semibold mb-1.5">
-                Full Name <span className="text-rose-400">*</span>
+                {t('Full Name', 'Full Name')} <span className="text-rose-400">*</span>
               </label>
               <div className="relative">
                 <User className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
@@ -247,7 +249,7 @@ export const WorkerProfilePage: React.FC = () => {
             {/* Email (Read-Only) */}
             <div>
               <label className="block text-zinc-400 font-semibold mb-1.5">
-                Email Address <span className="text-zinc-500">(Account Login)</span>
+                {t('Email Address', 'Email Address')} <span className="text-zinc-500">({t('Account Login', 'Account Login')})</span>
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
@@ -263,7 +265,7 @@ export const WorkerProfilePage: React.FC = () => {
             {/* Phone */}
             <div>
               <label className="block text-zinc-400 font-semibold mb-1.5">
-                Phone Number <span className="text-rose-400">*</span>
+                {t('Phone Number', 'Phone Number')} <span className="text-rose-400">*</span>
               </label>
               <div className="relative">
                 <Phone className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
@@ -280,7 +282,7 @@ export const WorkerProfilePage: React.FC = () => {
             {/* Experience Years */}
             <div>
               <label className="block text-zinc-400 font-semibold mb-1.5">
-                Years of Professional Experience
+                {t('Years of Professional Experience', 'Years of Professional Experience')}
               </label>
               <div className="relative">
                 <Award className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
@@ -299,8 +301,8 @@ export const WorkerProfilePage: React.FC = () => {
           {/* Electrical Skills */}
           <div className="text-xs">
             <label className="block text-zinc-400 font-semibold mb-1.5 flex items-center justify-between">
-              <span>Electrical Skills & Specializations (Comma Separated)</span>
-              <span className="text-zinc-500">Used by AI Dispatcher to match jobs</span>
+              <span>{t('Electrical Skills & Specializations (Comma Separated)', 'Electrical Skills & Specializations (Comma Separated)')}</span>
+              <span className="text-zinc-500">{t('Used by AI Dispatcher to match jobs', 'Used by AI Dispatcher to match jobs')}</span>
             </label>
             <div className="relative">
               <Wrench className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
@@ -325,7 +327,7 @@ export const WorkerProfilePage: React.FC = () => {
                     className="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-[11px] font-semibold flex items-center gap-1"
                   >
                     <Zap className="w-3 h-3 text-cyan-400" />
-                    {skill}
+                    {t(skill, skill)}
                   </span>
                 ))}
             </div>
@@ -334,7 +336,7 @@ export const WorkerProfilePage: React.FC = () => {
           {/* Address */}
           <div className="text-xs">
             <label className="block text-zinc-400 font-semibold mb-1.5">
-              Base Service Station / Address
+              {t('Base Service Station / Address', 'Base Service Station / Address')}
             </label>
             <input
               type="text"
@@ -357,7 +359,7 @@ export const WorkerProfilePage: React.FC = () => {
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  <span>Save Profile Changes</span>
+                  <span>{t('Save Profile Changes', 'Save Profile Changes')}</span>
                 </>
               )}
             </button>

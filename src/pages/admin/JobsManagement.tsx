@@ -24,6 +24,7 @@ import { PermanentDeleteModal } from '../../components/PermanentDeleteModal.tsx'
 import { useToast } from '../../components/ToastNotification.tsx';
 import type { Job, JobStatus, JobPriority } from '../../types/index.ts';
 import { useAuth } from '../../lib/auth.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
 
 interface JobsManagementProps {
   onSelectJob: (jobId: string) => void;
@@ -31,6 +32,7 @@ interface JobsManagementProps {
 
 export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) => {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
   const { toast } = useToast();
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -53,7 +55,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
       setJobs(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to fetch history records:', err);
-      toast.error('Failed to load history records');
+      toast.error(t('operation_failed', 'Failed to load history records'));
     } finally {
       setLoading(false);
     }
@@ -68,12 +70,12 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
       await apiRequest(`/api/history/${job.id}`, {
         method: 'DELETE',
       });
-      toast.success('history permanently deleted');
+      toast.success(t('operation_successful', 'history permanently deleted'));
       setJobToDelete(null);
       setSelectedJobIds((prev) => prev.filter((id) => id !== job.id));
       fetchJobs();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete history');
+      toast.error(error.message || t('operation_failed', 'Failed to delete history'));
     }
   };
 
@@ -85,12 +87,12 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
         method: 'POST',
         body: JSON.stringify({ jobIds: selectedJobIds }),
       });
-      toast.success('history permanently deleted');
+      toast.success(t('operation_successful', 'history permanently deleted'));
       setShowBulkDeleteModal(false);
       setSelectedJobIds([]);
       fetchJobs();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete history');
+      toast.error(error.message || t('operation_failed', 'Failed to delete history'));
     }
   };
 
@@ -134,10 +136,10 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
             <Briefcase className="w-7 h-7 text-cyan-400" />
-            Service History & Work Orders
+            {t('Service History & Work Orders', 'Service History & Work Orders')}
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Track, assign, inspect, and manage electrical service jobs across the field
+            {t('Track, assign, inspect, and manage electrical service jobs across the field', 'Track, assign, inspect, and manage electrical service jobs across the field')}
           </p>
         </div>
 
@@ -147,7 +149,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
             onClick={fetchJobs}
             disabled={loading}
             className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition disabled:opacity-50"
-            title="Refresh list"
+            title={t('refresh', 'Refresh list')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -164,7 +166,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by Job ID, customer name, phone number, category..."
+            placeholder={t('Search Jobs', 'Search by Job ID, customer name, phone number, category...')}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
           />
         </div>
@@ -178,18 +180,18 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
             onChange={(e) => setStatusFilter(e.target.value)}
             className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500 appearance-none cursor-pointer"
           >
-            <option value="all">All Statuses</option>
-            <option value="REQUESTED">Requested</option>
-            <option value="ASSIGNED">Assigned</option>
-            <option value="ACCEPTED">Accepted</option>
-            <option value="ON_THE_WAY">On The Way</option>
-            <option value="REACHED">Reached</option>
-            <option value="WORK_STARTED">Work Started</option>
-            <option value="WORK_COMPLETED">Work Completed</option>
-            <option value="WAITING_FOR_ADMIN_VERIFICATION">Waiting Verification</option>
-            <option value="ADMIN_VERIFIED">Admin Verified</option>
-            <option value="PAID">Paid / Completed</option>
-            <option value="CANCELLED">Cancelled</option>
+            <option value="all">{t('All Statuses', 'All Statuses')}</option>
+            <option value="REQUESTED">{t('status_REQUESTED', 'Requested')}</option>
+            <option value="ASSIGNED">{t('status_ASSIGNED', 'Assigned')}</option>
+            <option value="ACCEPTED">{t('status_ACCEPTED', 'Accepted')}</option>
+            <option value="ON_THE_WAY">{t('status_ON_THE_WAY', 'On The Way')}</option>
+            <option value="REACHED">{t('status_REACHED', 'Reached')}</option>
+            <option value="WORK_STARTED">{t('status_WORK_STARTED', 'Work Started')}</option>
+            <option value="WORK_COMPLETED">{t('status_COMPLETED', 'Work Completed')}</option>
+            <option value="WAITING_FOR_ADMIN_VERIFICATION">{t('status_WAITING_FOR_ADMIN_VERIFICATION', 'Waiting Verification')}</option>
+            <option value="ADMIN_VERIFIED">{t('status_ADMIN_VERIFIED', 'Admin Verified')}</option>
+            <option value="PAID">{t('status_PAID', 'Paid / Completed')}</option>
+            <option value="CANCELLED">{t('CANCELLED', 'Cancelled')}</option>
           </select>
         </div>
 
@@ -202,11 +204,11 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
             onChange={(e) => setPriorityFilter(e.target.value)}
             className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500 appearance-none cursor-pointer"
           >
-            <option value="all">All Priorities</option>
-            <option value="LOW">Low Priority</option>
-            <option value="MEDIUM">Medium Priority</option>
-            <option value="HIGH">High Priority</option>
-            <option value="EMERGENCY">Emergency (1hr)</option>
+            <option value="all">{t('All Priorities', 'All Priorities')}</option>
+            <option value="LOW">{t('Low Priority', 'Low Priority')}</option>
+            <option value="MEDIUM">{t('Medium Priority', 'Medium Priority')}</option>
+            <option value="HIGH">{t('High Priority', 'High Priority')}</option>
+            <option value="EMERGENCY">{t('Emergency (1hr)', 'Emergency (1hr)')}</option>
           </select>
         </div>
       </div>
@@ -216,9 +218,9 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
         <div className="p-3.5 rounded-2xl bg-zinc-900 border border-rose-500/40 shadow-2xl flex flex-wrap items-center justify-between gap-3 text-xs animate-in slide-in-from-top-2">
           <div className="flex items-center gap-2">
             <div className="px-2.5 py-1 rounded-lg bg-rose-500/20 border border-rose-500/30 text-rose-300 font-bold font-mono">
-              {selectedJobIds.length} Selected
+              {selectedJobIds.length} {t('Selected', 'Selected')}
             </div>
-            <span className="text-zinc-300 font-medium">Batch Operations</span>
+            <span className="text-zinc-300 font-medium">{t('Batch Operations', 'Batch Operations')}</span>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -227,10 +229,10 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
               type="button"
               onClick={() => setShowBulkDeleteModal(true)}
               className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold transition flex items-center gap-1.5 shadow-lg shadow-rose-600/30 active:scale-95"
-              title="Permanently delete"
+              title={t('Delete Records Permanently', 'Permanently delete')}
             >
               <Trash2 className="w-3.5 h-3.5" />
-              Delete {selectedJobIds.length} Records Permanently
+              {t('Delete', 'Delete')} {selectedJobIds.length} {t('Delete Records Permanently', 'Records Permanently')}
             </button>
 
             <button
@@ -238,7 +240,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
               onClick={() => setSelectedJobIds([])}
               className="px-3 py-2 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white font-medium"
             >
-              Clear
+              {t('Clear', 'Clear')}
             </button>
           </div>
         </div>
@@ -256,7 +258,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                       type="button"
                       onClick={toggleSelectAll}
                       className="text-zinc-400 hover:text-white transition"
-                      title={allFilteredSelected ? 'Deselect all' : 'Select all'}
+                      title={allFilteredSelected ? t('Deselect all', 'Deselect all') : t('Select all', 'Select all')}
                     >
                       {allFilteredSelected ? (
                         <CheckSquare className="w-4 h-4 text-cyan-400" />
@@ -266,21 +268,21 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                     </button>
                   </th>
                 )}
-                <th className="py-3.5 px-4">Job ID</th>
-                <th className="py-3.5 px-4">Customer & Location</th>
-                <th className="py-3.5 px-4">Service Category</th>
-                <th className="py-3.5 px-4">Priority</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4">Technician</th>
-                <th className="py-3.5 px-4 text-right">Final Bill</th>
-                <th className="py-3.5 px-4 text-center">Actions</th>
+                <th className="py-3.5 px-4">{t('Job ID', 'Job ID')}</th>
+                <th className="py-3.5 px-4">{t('Customer & Location', 'Customer & Location')}</th>
+                <th className="py-3.5 px-4">{t('Category', 'Service Category')}</th>
+                <th className="py-3.5 px-4">{t('Priority', 'Priority')}</th>
+                <th className="py-3.5 px-4">{t('Status', 'Status')}</th>
+                <th className="py-3.5 px-4">{t('Assigned Worker', 'Technician')}</th>
+                <th className="py-3.5 px-4 text-right">{t('Final Bill', 'Final Bill')}</th>
+                <th className="py-3.5 px-4 text-center">{t('Actions', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/50">
               {filteredJobs.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 9 : 8} className="py-12 text-center text-zinc-500">
-                    No matching service history records found.
+                    {t('No matching service history records found.', 'No matching service history records found.')}
                   </td>
                 </tr>
               ) : (
@@ -322,9 +324,9 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="font-medium text-zinc-200">{job.category}</span>
+                        <span className="font-medium text-zinc-200">{t(job.category, job.category)}</span>
                         {job.aiAnalysis && (
-                          <span className="text-[10px] text-cyan-400/80 block">AI Verified</span>
+                          <span className="text-[10px] text-cyan-400/80 block">{t('AI Verified', 'AI Verified')}</span>
                         )}
                       </td>
 
@@ -343,7 +345,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                             <span className="text-[10px] text-zinc-500 block">{job.assignedWorkerPhone}</span>
                           </div>
                         ) : (
-                          <span className="text-zinc-500 italic">Unassigned</span>
+                          <span className="text-zinc-500 italic">{t('Unassigned', 'Unassigned')}</span>
                         )}
                       </td>
 
@@ -353,7 +355,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                             {formatCurrency(job.finalAmount)}
                           </span>
                         ) : (
-                          <span className="text-zinc-500 italic">Unverified</span>
+                          <span className="text-zinc-500 italic">{t('Unverified', 'Unverified')}</span>
                         )}
                       </td>
 
@@ -364,7 +366,7 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                             onClick={() => onSelectJob(job.id)}
                             className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-semibold transition text-[11px]"
                           >
-                            Inspect
+                            {t('Inspect', 'Inspect')}
                           </button>
 
                           {/* Only ADMIN can see delete button */}
@@ -374,8 +376,8 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
                               type="button"
                               onClick={() => setJobToDelete(job)}
                               className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 text-rose-400 hover:text-white transition"
-                              title="Permanently delete"
-                              aria-label="Permanently delete"
+                              title={t('Delete Job', 'Permanently delete')}
+                              aria-label={t('Delete Job', 'Permanently delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -402,19 +404,19 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Job ID:</span>
+                <span className="text-zinc-400">{t('Job ID', 'Job ID')}:</span>
                 <span className="font-mono font-bold text-cyan-400">{jobToDelete.id}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Service Category:</span>
-                <span className="text-white font-semibold">{jobToDelete.category}</span>
+                <span className="text-zinc-400">{t('Category', 'Service Category')}:</span>
+                <span className="text-white font-semibold">{t(jobToDelete.category, jobToDelete.category)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Customer:</span>
+                <span className="text-zinc-400">{t('Customer', 'Customer')}:</span>
                 <span className="text-zinc-200">{jobToDelete.customerName} ({jobToDelete.customerPhone})</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Final Bill:</span>
+                <span className="text-zinc-400">{t('Final Bill', 'Final Bill')}:</span>
                 <span className="font-mono font-bold text-emerald-400">{formatCurrency(jobToDelete.finalAmount || 0)}</span>
               </div>
             </div>
@@ -433,11 +435,11 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Total Count:</span>
+                <span className="text-zinc-400">{t('Total', 'Total Count')}:</span>
                 <span className="font-bold text-rose-400">{selectedJobIds.length} records</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Target IDs:</span>
+                <span className="text-zinc-400">{t('Job ID', 'Target IDs')}:</span>
                 <span className="font-mono text-zinc-300 truncate max-w-[260px]">
                   {selectedJobIds.slice(0, 5).join(', ')}{selectedJobIds.length > 5 ? ` +${selectedJobIds.length - 5} more` : ''}
                 </span>
@@ -449,3 +451,4 @@ export const JobsManagement: React.FC<JobsManagementProps> = ({ onSelectJob }) =
     </div>
   );
 };
+

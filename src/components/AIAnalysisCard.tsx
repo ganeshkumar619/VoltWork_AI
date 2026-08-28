@@ -32,13 +32,13 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
           </div>
           <div>
             <h4 className="text-sm font-black text-white tracking-wide flex items-center gap-2">
-              VoltWork AI Technical Analysis
+              {t('AI Analysis', 'VoltWork AI Technical Analysis')}
               <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 font-mono">
-                {analysis.confidence ? `${analysis.confidence}% Match` : 'AI Verified'}
+                {analysis.confidence ? `${analysis.confidence}% ${t('Match', 'Match')}` : t('AI Verified', 'AI Verified')}
               </span>
             </h4>
             <p className="text-xs text-zinc-400">
-              {analysis.engine || 'Automated electrical diagnostic & workforce recommendation'}
+              {analysis.engine || t('Automated electrical diagnostic & workforce recommendation', 'Automated electrical diagnostic & workforce recommendation')}
             </p>
           </div>
         </div>
@@ -46,7 +46,7 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
         <div className="flex items-center gap-2">
           <PriorityBadge priority={displayPriority} size="sm" />
           <span className="text-xs px-2.5 py-1 rounded-full bg-purple-500/20 border border-purple-500/30 text-purple-300 font-bold">
-            {displayComplexity} Complexity
+            {t(displayComplexity, displayComplexity)} {t('Complexity', 'Complexity')}
           </span>
         </div>
       </div>
@@ -56,7 +56,7 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
         <div className="mb-4 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-2.5 text-rose-300 text-xs">
           <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
           <div>
-            <strong className="font-bold block text-rose-200 mb-0.5">Safety Notice:</strong>
+            <strong className="font-bold block text-rose-200 mb-0.5">{t('Safety Notice:', 'Safety Notice:')}</strong>
             <span>{analysis.safetyWarning}</span>
           </div>
         </div>
@@ -66,20 +66,20 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
         <div className="space-y-2.5">
           <div className="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80">
-            <span className="text-zinc-400 block text-[11px] font-semibold mb-1">Identified Issue:</span>
+            <span className="text-zinc-400 block text-[11px] font-semibold mb-1">{t('Identified Issue:', 'Identified Issue:')}</span>
             <p className="text-zinc-200 font-medium leading-relaxed">{analysis.possibleIssue}</p>
           </div>
 
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80">
-            <span className="text-zinc-400">Detected Category:</span>
-            <span className="font-bold text-cyan-300">{displayCategory}</span>
+            <span className="text-zinc-400">{t('Category', 'Detected Category')}:</span>
+            <span className="font-bold text-cyan-300">{t(displayCategory, displayCategory)}</span>
           </div>
 
           <div className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80">
-            <span className="text-zinc-400">Recommended Skill Level:</span>
+            <span className="text-zinc-400">{t('Recommended Skill Level:', 'Recommended Skill Level:')}</span>
             <span className="font-bold text-zinc-200 flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
-              {analysis.requiredSkill || 'Junior'} Technician
+              {t(analysis.requiredSkill || 'Junior', analysis.requiredSkill || 'Junior')} {t('Technician', 'Technician')}
             </span>
           </div>
         </div>
@@ -87,7 +87,7 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
         <div className="space-y-2.5">
           {analysis.estimatedPriceRange && (
             <div className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80">
-              <span className="text-zinc-400">Reference Cost Range:</span>
+              <span className="text-zinc-400">{t('Reference Cost Range:', 'Reference Cost Range:')}</span>
               <span className="font-mono font-bold text-emerald-400 text-sm">
                 {formatCurrency(analysis.estimatedPriceRange.min)} - {formatCurrency(analysis.estimatedPriceRange.max)}
               </span>
@@ -99,7 +99,7 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
             <div className="p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80">
               <span className="text-zinc-400 block text-[11px] font-semibold mb-1.5 flex items-center gap-1">
                 <Wrench className="w-3.5 h-3.5 text-cyan-400" />
-                Recommended Materials / Spares:
+                {t('Materials', 'Recommended Materials / Spares')}:
               </span>
               <div className="flex flex-wrap gap-1.5">
                 {analysis.suggestedMaterials.map((mat, idx) => (
@@ -119,7 +119,7 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
       {/* Key Diagnostic Steps */}
       {analysis.diagnosticPoints && analysis.diagnosticPoints.length > 0 && (
         <div className="mt-4 pt-3.5 border-t border-zinc-800/80">
-          <span className="text-zinc-400 text-[11px] font-bold block mb-2">Key Diagnostic Checklist:</span>
+          <span className="text-zinc-400 text-[11px] font-bold block mb-2">{t('Key Diagnostic Checklist:', 'Key Diagnostic Checklist:')}</span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
             {analysis.diagnosticPoints.map((point, idx) => (
               <div key={idx} className="flex items-center gap-2 p-2 rounded-lg bg-zinc-950/50 border border-zinc-800/60">
@@ -136,9 +136,9 @@ export const AIAnalysisCard: React.FC<AIAnalysisCardProps> = ({ analysis, onAppl
           <button
             type="button"
             onClick={() => onApplyCategory(displayCategory)}
-            className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-cyan-500/20"
+            className="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-cyan-500/20 cursor-pointer"
           >
-            Apply Suggested Category ({displayCategory})
+            {t('Apply Category', 'Apply Suggested Category')} ({t(displayCategory, displayCategory)})
           </button>
         </div>
       )}

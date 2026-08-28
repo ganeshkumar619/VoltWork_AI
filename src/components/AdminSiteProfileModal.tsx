@@ -21,6 +21,7 @@ import { apiRequest } from '../lib/api.ts';
 import { formatTimeIST, formatDateIST } from '../lib/formatters.ts';
 import { useToast } from './ToastNotification.tsx';
 import type { CompanySettings } from '../types/index.ts';
+import { useI18n } from '../lib/i18n.tsx';
 
 interface AdminSiteProfileModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export const AdminSiteProfileModal: React.FC<AdminSiteProfileModalProps> = ({
   onClose,
   onSettingsUpdated,
 }) => {
+  const { t } = useI18n();
   const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -185,13 +187,15 @@ export const AdminSiteProfileModal: React.FC<AdminSiteProfileModalProps> = ({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black text-white tracking-tight">Admin Site & Location Hub</h2>
+                <h2 className="text-xl font-black text-white tracking-tight">
+                  {t('Site & Location Settings', 'Admin Site & Location Hub')}
+                </h2>
                 <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-bold uppercase tracking-wider border border-cyan-500/30">
-                  PIN: {settings.adminLocation.pincode}
+                  {t('PIN', 'PIN')}: {settings.adminLocation.pincode}
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Headquarters coordinates, PIN code service zones, business billing & IST timezone
+                {t('Headquarters coordinates, PIN code service zones, business billing & IST timezone', 'Headquarters coordinates, PIN code service zones, business billing & IST timezone')}
               </p>
             </div>
           </div>
@@ -213,10 +217,10 @@ export const AdminSiteProfileModal: React.FC<AdminSiteProfileModalProps> = ({
         {/* Tab Navigation */}
         <div className="flex items-center gap-2 mt-4 mb-6 border-b border-white/10 pb-3 overflow-x-auto">
           {[
-            { id: 'profile', label: 'Admin Location', icon: MapPin },
-            { id: 'service_area', label: 'Service Coverage Area', icon: Radio },
-            { id: 'coordinates', label: 'Map Coordinates & GPS', icon: Compass },
-            { id: 'business', label: 'Business & Invoicing', icon: Building },
+            { id: 'profile', label: t('Admin Location', 'Admin Location'), icon: MapPin },
+            { id: 'service_area', label: t('Service Area', 'Service Coverage Area'), icon: Radio },
+            { id: 'coordinates', label: t('GPS', 'Map Coordinates & GPS'), icon: Compass },
+            { id: 'business', label: t('Billing', 'Business & Invoicing'), icon: Building },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;

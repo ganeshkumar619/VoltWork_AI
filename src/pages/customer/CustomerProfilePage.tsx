@@ -13,15 +13,20 @@ import {
   Home,
   Navigation,
   ShieldCheck,
+  Calendar,
+  Briefcase,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth.tsx';
 import { apiRequest } from '../../lib/api.ts';
 import { reverseGeocodeGPS, formatFullAddress } from '../../lib/geocoding.ts';
 import { useToast } from '../../components/ToastNotification.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
+import { formatDate } from '../../lib/formatters.ts';
 
 export const CustomerProfilePage: React.FC = () => {
   const { user, customerProfile, refreshUser } = useAuth();
   const { showToast } = useToast();
+  const { t } = useI18n();
 
   const [doorNo, setDoorNo] = useState(customerProfile?.doorNo || '');
   const [street, setStreet] = useState(customerProfile?.street || '');
@@ -74,12 +79,12 @@ export const CustomerProfilePage: React.FC = () => {
   const handleCaptureGPS = () => {
     if (!navigator.geolocation) {
       setGeoStatus('error');
-      setGeoMessage('Geolocation is not supported by your browser.');
+      setGeoMessage(t('location_permission_denied', 'Geolocation is not supported by your browser.'));
       return;
     }
 
     setGeoStatus('detecting');
-    setGeoMessage('Acquiring high-accuracy live GPS satellite fix...');
+    setGeoMessage(t('Acquiring GPS...', 'Acquiring GPS...'));
 
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
@@ -104,16 +109,16 @@ export const CustomerProfilePage: React.FC = () => {
         }
 
         setGeoStatus('detected');
-        setGeoMessage(`GPS Captured ✓ [${lat}, ${lng}]`);
-        showToast('GPS coordinates updated from live location', 'success', 'GPS Fix Acquired');
+        setGeoMessage(`${t('GPS Captured ✓', 'GPS Captured ✓')} [${lat}, ${lng}]`);
+        showToast(t('GPS Captured ✓', 'GPS coordinates updated from live location'), 'success', t('Success', 'GPS Fix Acquired'));
       },
       (err) => {
         if (err.code === 1) {
           setGeoStatus('denied');
-          setGeoMessage('Location access denied. Please enter address manually.');
+          setGeoMessage(t('Location Permission Denied', 'Location access denied. Please enter address manually.'));
         } else {
           setGeoStatus('error');
-          setGeoMessage('GPS taking too long. Please try again or enter address manually.');
+          setGeoMessage(t('Enter Address Manually', 'Unable to retrieve GPS coordinates. Please enter address manually.'));
         }
       },
       { timeout: 10000, enableHighAccuracy: true }
@@ -144,11 +149,11 @@ export const CustomerProfilePage: React.FC = () => {
       });
 
       setSaveSuccess(true);
-      showToast('Customer profile and service address updated', 'success', 'Saved');
+      showToast(t('Profile Updated', 'Profile updated successfully'), 'success', t('Success', 'Saved'));
       if (refreshUser) refreshUser();
       setTimeout(() => setSaveSuccess(false), 4000);
     } catch (err: any) {
-      showToast(err.message || 'Failed to update profile', 'error');
+      showToast(err.message || t('Operation Failed', 'Failed to update profile'), 'error');
     } finally {
       setSaving(false);
     }
@@ -161,11 +166,11 @@ export const CustomerProfilePage: React.FC = () => {
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-semibold mb-2">
             <User className="w-3.5 h-3.5" />
-            <span>Customer Profile & Location Settings</span>
+            <span>{t('My Profile', 'My Profile')}</span>
           </div>
-          <h1 className="text-2xl font-black text-white">{user?.name || 'Customer Profile'}</h1>
+          <h1 className="text-2xl font-black text-white">{user?.name || t('My Profile', 'My Profile')}</h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Manage your service property address, live GPS location coordinates, and contact details
+            {t('Manage your service property address, live GPS location coordinates, and contact details', 'Manage your service property address, live GPS location coordinates, and contact details')}
           </p>
         </div>
       </div>
@@ -174,26 +179,26 @@ export const CustomerProfilePage: React.FC = () => {
         <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2.5 animate-in fade-in">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           <div>
-            <strong className="block text-white">Profile Updated Successfully</strong>
-            Your registered service address and GPS dispatch coordinates have been saved.
+            <strong className="block text-white">{t('Profile Updated', 'Profile Updated Successfully')}</strong>
+            <span>{t('Operation Successful', 'Your registered service address and GPS dispatch coordinates have been saved.')}</span>
           </div>
         </div>
       )}
 
-      {/* Grid: Form & Map Preview */}
+      {/* Grid: Form & Profile Details */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left 2 Cols: Editable Form */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Contact Details (Read-only or verified) */}
+          {/* Account Credentials */}
           <div className="p-6 rounded-3xl bg-zinc-900/90 border border-zinc-800 space-y-4">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-cyan-400" />
-              Account Credentials & Verification
+              {t('Account Details', 'Account Credentials & Verification')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <span className="text-zinc-500 block mb-1">Full Name</span>
+                <span className="text-zinc-500 block mb-1">{t('Full Name', 'Full Name')}</span>
                 <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-white font-medium flex items-center gap-2">
                   <User className="w-4 h-4 text-zinc-500" />
                   {user?.name}
@@ -201,7 +206,7 @@ export const CustomerProfilePage: React.FC = () => {
               </div>
 
               <div>
-                <span className="text-zinc-500 block mb-1">Email Address</span>
+                <span className="text-zinc-500 block mb-1">{t('Email Address', 'Email Address')}</span>
                 <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-white font-mono flex items-center gap-2">
                   <Mail className="w-4 h-4 text-zinc-500" />
                   {user?.email}
@@ -209,7 +214,7 @@ export const CustomerProfilePage: React.FC = () => {
               </div>
 
               <div className="sm:col-span-2">
-                <span className="text-zinc-500 block mb-1">Mobile Number (SMS Dispatch Alerts)</span>
+                <span className="text-zinc-500 block mb-1">{t('Phone Number', 'Phone Number')}</span>
                 <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 text-cyan-400 font-mono font-medium flex items-center gap-2">
                   <Phone className="w-4 h-4 text-zinc-500" />
                   {user?.phone || customerProfile?.phone}
@@ -223,7 +228,7 @@ export const CustomerProfilePage: React.FC = () => {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-cyan-400" />
-                Service Address & GPS Location
+                {t('Service Address', 'Service Address')} & {t('GPS Location', 'GPS Location')}
               </h3>
 
               <button
@@ -233,7 +238,7 @@ export const CustomerProfilePage: React.FC = () => {
                 className="px-3.5 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-zinc-950 text-xs font-black shadow-md shadow-cyan-500/20 transition flex items-center gap-1.5 cursor-pointer"
               >
                 <Compass className={`w-3.5 h-3.5 ${geoStatus === 'detecting' ? 'animate-spin' : ''}`} />
-                <span>{geoStatus === 'detecting' ? 'Acquiring GPS...' : '📍 Capture GPS Location'}</span>
+                <span>{geoStatus === 'detecting' ? t('Loading...', 'Acquiring GPS...') : t('Capture GPS Location', 'Capture GPS Location')}</span>
               </button>
             </div>
 
@@ -242,17 +247,17 @@ export const CustomerProfilePage: React.FC = () => {
               <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                  <span className="font-bold">GPS Captured ✓</span>
+                  <span className="font-bold">{t('GPS Captured ✓', 'GPS Captured ✓')}</span>
                 </div>
                 <span className="font-mono text-[11px] text-emerald-300 bg-emerald-950/80 px-2.5 py-1 rounded-lg border border-emerald-500/30 font-bold">
-                  {latitude.toFixed(5)}, {longitude.toFixed(5)}
+                  {t('Latitude', 'Latitude')}: {latitude.toFixed(4)}, {t('Longitude', 'Longitude')}: {longitude.toFixed(4)}
                 </span>
               </div>
             )}
 
             {/* Quick Fill Presets */}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-              <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">Quick Fill:</span>
+              <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">{t('Quick Fill', 'Quick Fill')}:</span>
               <button
                 type="button"
                 onClick={() => {
@@ -309,7 +314,7 @@ export const CustomerProfilePage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
                   <label className="block text-zinc-400 font-medium mb-1">
-                    Door / Flat No <span className="text-rose-400">*</span>
+                    {t('Door/Flat No', 'Door/Flat No')} <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -323,7 +328,7 @@ export const CustomerProfilePage: React.FC = () => {
 
                 <div>
                   <label className="block text-zinc-400 font-medium mb-1">
-                    Street / Road Name <span className="text-rose-400">*</span>
+                    {t('Street/Road', 'Street/Road')} <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -338,7 +343,7 @@ export const CustomerProfilePage: React.FC = () => {
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                 <div>
-                  <label className="block text-zinc-400 font-medium mb-1">Area / Village</label>
+                  <label className="block text-zinc-400 font-medium mb-1">{t('Area/Village', 'Area/Village')}</label>
                   <input
                     type="text"
                     value={area}
@@ -349,7 +354,7 @@ export const CustomerProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 font-medium mb-1">City / Town</label>
+                  <label className="block text-zinc-400 font-medium mb-1">{t('City/Town', 'City/Town')}</label>
                   <input
                     type="text"
                     value={city}
@@ -360,7 +365,7 @@ export const CustomerProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 font-medium mb-1">District</label>
+                  <label className="block text-zinc-400 font-medium mb-1">{t('District', 'District')}</label>
                   <input
                     type="text"
                     value={district}
@@ -371,7 +376,7 @@ export const CustomerProfilePage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-zinc-400 font-medium mb-1">PIN Code</label>
+                  <label className="block text-zinc-400 font-medium mb-1">{t('PIN Code', 'PIN Code')}</label>
                   <input
                     type="text"
                     maxLength={6}
@@ -386,7 +391,7 @@ export const CustomerProfilePage: React.FC = () => {
               {/* Formatted Address Box */}
               <div className="p-3.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block mb-1">
-                  Full Formatted Address (Shown on Invoices & Work Orders)
+                  {t('Service Address', 'Service Address')}
                 </span>
                 <p className="text-zinc-200 font-medium leading-relaxed">
                   {address || '123, Main Street, Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716'}
@@ -404,7 +409,7 @@ export const CustomerProfilePage: React.FC = () => {
               ) : (
                 <>
                   <Save className="w-4 h-4" />
-                  <span>Save Location & Address</span>
+                  <span>{t('Save Changes', 'Save Changes')}</span>
                 </>
               )}
             </button>
@@ -416,27 +421,31 @@ export const CustomerProfilePage: React.FC = () => {
           <div className="p-5 rounded-3xl bg-zinc-900/90 border border-zinc-800 space-y-4">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
               <MapPin className="w-4 h-4 text-cyan-400" />
-              Service Address & Coverage Zone
+              {t('Service Area', 'Service Area')} & {t('GPS Location', 'GPS Location')}
             </h3>
 
             <div className="p-4 rounded-2xl bg-zinc-950 border border-zinc-800 space-y-3 text-xs">
               <div>
-                <span className="text-[10px] uppercase font-bold text-zinc-500 block mb-1">Registered Address:</span>
-                <p className="text-zinc-200 font-medium leading-relaxed">{address || 'No address set'}</p>
+                <span className="text-[10px] uppercase font-bold text-zinc-500 block mb-1">{t('Service Address', 'Registered Address')}:</span>
+                <p className="text-zinc-200 font-medium leading-relaxed">{address || t('No address set', 'No address set')}</p>
               </div>
 
-              <div className="pt-2 border-t border-zinc-800/80 space-y-1.5">
+              <div className="pt-2 border-t border-zinc-800/80 space-y-2">
                 <div className="flex justify-between text-zinc-400">
-                  <span>Coverage Hub:</span>
-                  <span className="text-zinc-200 font-medium">Kovilpatti Taluk</span>
+                  <span>{t('Latitude', 'Latitude')}:</span>
+                  <span className="text-zinc-200 font-mono font-medium">{latitude.toFixed(4)}° N</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>Service District:</span>
-                  <span className="text-zinc-200 font-medium">Thoothukudi</span>
+                  <span>{t('Longitude', 'Longitude')}:</span>
+                  <span className="text-zinc-200 font-mono font-medium">{longitude.toFixed(4)}° E</span>
                 </div>
                 <div className="flex justify-between text-zinc-400">
-                  <span>State:</span>
-                  <span className="text-zinc-200 font-medium">Tamil Nadu</span>
+                  <span>{t('Total Jobs', 'Total Jobs')}:</span>
+                  <span className="text-cyan-400 font-mono font-bold">{customerProfile?.totalJobs || 0}</span>
+                </div>
+                <div className="flex justify-between text-zinc-400">
+                  <span>{t('Registration Date', 'Registration Date')}:</span>
+                  <span className="text-zinc-200 font-mono">{formatDate(customerProfile?.createdAt || new Date().toISOString())}</span>
                 </div>
               </div>
             </div>

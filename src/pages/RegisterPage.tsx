@@ -256,7 +256,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
           aria-label="Back to Customer Sign In"
         >
           <ArrowLeft className="w-4 h-4 text-cyan-400 group-hover:-translate-x-1 transition-transform" />
-          <span>Back to Sign In</span>
+          <span>{t('Back to Sign In', 'Back to Sign In')}</span>
         </button>
       </div>
 
@@ -266,9 +266,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
           <div className="w-12 h-12 rounded-2xl bg-[#030712] border border-cyan-400/50 flex items-center justify-center text-cyan-400 mx-auto mb-3 shadow-[0_0_20px_rgba(34,211,238,0.25)]">
             <Zap className="w-6 h-6 fill-cyan-400" />
           </div>
-          <h2 className="text-2xl font-black text-white tracking-tight">Customer Registration</h2>
+          <h2 className="text-2xl font-black text-white tracking-tight">{t('Customer Registration', 'Customer Registration')}</h2>
           <p className="text-xs text-slate-400 mt-1 font-medium">
-            AI electrical diagnosis, certified local technicians & instant GPS dispatch
+            {t('AI electrical diagnosis, certified local technicians & instant GPS dispatch', 'AI electrical diagnosis, certified local technicians & instant GPS dispatch')}
           </p>
         </div>
 
@@ -284,7 +284,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
           {/* 1. Full Name */}
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-              Full Name <span className="text-rose-400">*</span>
+              {t('Full Name', 'Full Name')} <span className="text-rose-400">*</span>
             </label>
             <div className="relative group">
               <User className="w-4 h-4 text-slate-500 group-focus-within:text-cyan-400 absolute left-3.5 top-3 transition-colors" />
@@ -295,7 +295,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                   setFormData({ ...formData, name: e.target.value });
                   if (errors.name) setErrors({ ...errors, name: undefined });
                 }}
-                placeholder="e.g. Anand Kumar"
+                placeholder={t('Full Name', 'e.g. Anand Kumar')}
                 className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-black/40 border text-xs text-white placeholder-slate-500 focus:outline-none transition ${
                   errors.name ? 'border-rose-500 focus:border-rose-400 ring-1 ring-rose-500/50' : 'border-white/10 focus:border-cyan-400'
                 }`}
@@ -314,7 +314,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
             {/* Email */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                Email Address <span className="text-rose-400">*</span>
+                {t('Email Address', 'Email Address')} <span className="text-rose-400">*</span>
               </label>
               <div className="relative group">
                 <Mail className="w-4 h-4 text-slate-500 group-focus-within:text-cyan-400 absolute left-3.5 top-3 transition-colors" />
@@ -342,7 +342,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
             {/* Phone */}
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-                Mobile Number (10 Digits) <span className="text-rose-400">*</span>
+                {t('Phone Number', 'Mobile Number (10 Digits)')} <span className="text-rose-400">*</span>
               </label>
               <div className="relative group">
                 <Phone className="w-4 h-4 text-slate-500 group-focus-within:text-cyan-400 absolute left-3.5 top-3 transition-colors" />
@@ -373,7 +373,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
           {/* 3. Password */}
           <div>
             <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1">
-              Password (min 6 chars, at least 1 number) <span className="text-rose-400">*</span>
+              {t('Password', 'Password (min 6 chars, at least 1 number)')} <span className="text-rose-400">*</span>
             </label>
             <div className="relative group">
               <Lock className="w-4 h-4 text-slate-500 group-focus-within:text-cyan-400 absolute left-3.5 top-3 transition-colors" />
@@ -403,7 +403,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
                 <Home className="w-4 h-4 text-cyan-400" />
-                Service Address & GPS Location
+                {t('Service Address & GPS Location', 'Service Address & GPS Location')}
               </span>
               <span className="text-[10px] font-mono text-cyan-400/80">Kovilpatti • 628716</span>
             </div>
@@ -418,12 +418,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 className="w-full py-2.5 px-4 rounded-xl bg-[#00D4FF] hover:bg-[#00bcee] disabled:opacity-60 text-slate-950 text-xs font-black shadow-[0_0_20px_rgba(0,212,255,0.35)] transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98]"
               >
                 <MapPin className={`w-4 h-4 text-slate-950 ${geoStatus === 'detecting' ? 'animate-bounce' : ''}`} />
-                <span>{geoStatus === 'detecting' ? 'Capturing location...' : '📍 Capture GPS Location'}</span>
+                <span>{geoStatus === 'detecting' ? t('Capturing location...', 'Capturing location...') : t('Capture GPS Location', '📍 Capture GPS Location')}</span>
               </button>
 
               {/* Quick Area Presets for Instant 1-Click Auto-Fill */}
               <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Quick Fill:</span>
+                <span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">{t('Quick Fill:', 'Quick Fill:')}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -482,26 +482,26 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-bold text-emerald-400">
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>GPS Captured ✓</span>
+                    <span>{t('GPS Captured ✓', 'GPS Captured ✓')}</span>
                   </div>
                   <span className="font-mono text-[10px] text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">
-                    High-Accuracy Fix
+                    {t('High-Accuracy Fix', 'High-Accuracy Fix')}
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-[11px] font-mono text-emerald-200/90 pt-1 border-t border-emerald-500/20">
                   <div>
-                    <span className="text-emerald-400/80">Latitude:</span>{' '}
+                    <span className="text-emerald-400/80">{t('Latitude', 'Latitude')}:</span>{' '}
                     <strong className="text-white">{formData.latitude.toFixed(4)}</strong>
                   </div>
                   <div>
-                    <span className="text-emerald-400/80">Longitude:</span>{' '}
+                    <span className="text-emerald-400/80">{t('Longitude', 'Longitude')}:</span>{' '}
                     <strong className="text-white">{formData.longitude.toFixed(4)}</strong>
                   </div>
                 </div>
 
                 <div className="text-[11px] text-emerald-100/90 pt-1 border-t border-emerald-500/20 leading-relaxed">
-                  <span className="text-emerald-400 font-semibold">Address: </span>
+                  <span className="text-emerald-400 font-semibold">{t('Address', 'Address')}: </span>
                   <span className="text-white font-medium">
                     {formData.address || 'Auto-filled from GPS'}
                   </span>
@@ -516,10 +516,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                   <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div className="flex-1">
                     <p className="font-bold text-amber-200">
-                      {geoMessage || 'Location access denied. Please enter address manually.'}
+                      {geoMessage || t('Location access denied. Please enter address manually.', 'Location access denied. Please enter address manually.')}
                     </p>
                     <p className="text-[11px] text-amber-300/80 mt-0.5 leading-relaxed">
-                      You can enter your complete service address manually below to finish registration.
+                      {t('You can enter your complete service address manually below to finish registration.', 'You can enter your complete service address manually below to finish registration.')}
                     </p>
                   </div>
                 </div>
@@ -530,7 +530,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                     className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] text-amber-200 font-bold flex items-center gap-1.5 cursor-pointer transition"
                   >
                     <MapPin className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Try GPS Capture Again</span>
+                    <span>{t('Try GPS Capture Again', 'Try GPS Capture Again')}</span>
                   </button>
                 </div>
               </div>
@@ -542,7 +542,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 {/* Door No */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Door / Flat No <span className="text-rose-400">*</span>
+                    {t('Door / Flat No', 'Door / Flat No')} <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -564,7 +564,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 {/* Street */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Street / Road <span className="text-rose-400">*</span>
+                    {t('Street / Road', 'Street / Road')} <span className="text-rose-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -588,7 +588,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 {/* Area */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Area / Village
+                    {t('Area / Village', 'Area / Village')}
                   </label>
                   <input
                     type="text"
@@ -602,7 +602,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 {/* City */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    City / Town
+                    {t('City / Town', 'City / Town')}
                   </label>
                   <input
                     type="text"
@@ -616,7 +616,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 {/* District */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    District
+                    {t('District', 'District')}
                   </label>
                   <input
                     type="text"
@@ -630,7 +630,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
                 {/* PIN Code */}
                 <div>
                   <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    PIN Code
+                    {t('PIN Code', 'PIN Code')}
                   </label>
                   <input
                     type="text"
@@ -646,7 +646,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
               {/* Full Formatted Address Preview */}
               <div className="p-3 rounded-xl bg-zinc-900/90 border border-zinc-800 text-xs">
                 <span className="text-[10px] font-bold text-zinc-400 block mb-1 uppercase tracking-wider">
-                  Full Formatted Address
+                  {t('Full Formatted Address', 'Full Formatted Address')}
                 </span>
                 <p className="text-zinc-200 font-medium leading-relaxed">
                   {formData.address || 'Mudukkumeendanpatti, Kovilpatti, Thoothukudi, Tamilnadu - 628716'}
@@ -672,7 +672,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
               <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
             ) : (
               <>
-                <span>Complete Registration & Open Dashboard</span>
+                <span>{t('Complete Registration & Open Dashboard', 'Complete Registration & Open Dashboard')}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -681,12 +681,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({ onNavigate, onRegist
 
         {/* Footer Navigation */}
         <div className="mt-5 pt-4 border-t border-white/10 text-center text-xs text-slate-400">
-          Already registered?{' '}
+          {t('Already registered?', 'Already registered?')}{' '}
           <button
             onClick={() => onNavigate('customer/login')}
             className="text-cyan-400 font-bold hover:underline cursor-pointer"
           >
-            Sign In to Customer Portal
+            {t('Customer Sign In', 'Sign In to Customer Portal')}
           </button>
         </div>
       </div>

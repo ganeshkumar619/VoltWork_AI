@@ -17,10 +17,12 @@ import { formatCurrency, formatDateTime } from '../../lib/formatters.ts';
 import { PermanentDeleteModal } from '../../components/PermanentDeleteModal.tsx';
 import { useToast } from '../../components/ToastNotification.tsx';
 import { useAuth } from '../../lib/auth.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { PaymentRecord, Job } from '../../types/index.ts';
 
 export const PaymentsManagement: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
   const { toast } = useToast();
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
@@ -52,7 +54,7 @@ export const PaymentsManagement: React.FC = () => {
       }
     } catch (err) {
       console.error('Failed to load bills/payments:', err);
-      toast.error('Failed to load bills');
+      toast.error(t('operation_failed', 'Failed to load bills'));
     } finally {
       setLoading(false);
     }
@@ -72,9 +74,9 @@ export const PaymentsManagement: React.FC = () => {
 
       setShowRecordModal(false);
       fetchData();
-      toast.success('Payment recorded successfully');
+      toast.success(t('operation_successful', 'Payment recorded successfully'));
     } catch (err: any) {
-      toast.error(err.message || 'Failed to record payment');
+      toast.error(err.message || t('operation_failed', 'Failed to record payment'));
     }
   };
 
@@ -83,11 +85,11 @@ export const PaymentsManagement: React.FC = () => {
       await apiRequest(`/api/bills/${payment.id}`, {
         method: 'DELETE',
       });
-      toast.success('bills permanently deleted');
+      toast.success(t('operation_successful', 'bills permanently deleted'));
       setBillToDelete(null);
       fetchData();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete bill');
+      toast.error(error.message || t('operation_failed', 'Failed to delete bill'));
     }
   };
 
@@ -110,10 +112,10 @@ export const PaymentsManagement: React.FC = () => {
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
             <Receipt className="w-7 h-7 text-cyan-400" />
-            Bills & Customer Payments
+            {t('Bills & Invoices', 'Bills & Customer Payments')}
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Audit, track, and manage customer invoices, receipts, and digital/cash transactions
+            {t('Audit, track, and manage customer invoices, receipts, and digital/cash transactions', 'Audit, track, and manage customer invoices, receipts, and digital/cash transactions')}
           </p>
         </div>
 
@@ -123,7 +125,7 @@ export const PaymentsManagement: React.FC = () => {
             onClick={fetchData}
             disabled={loading}
             className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition disabled:opacity-50"
-            title="Refresh bills"
+            title={t('refresh', 'Refresh bills')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -134,7 +136,7 @@ export const PaymentsManagement: React.FC = () => {
             className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-2 active:scale-95"
           >
             <Plus className="w-4 h-4" />
-            Record Payment / Bill
+            {t('Record Payment', 'Record Payment / Bill')}
           </button>
         </div>
       </div>
@@ -142,7 +144,7 @@ export const PaymentsManagement: React.FC = () => {
       {/* Revenue Card */}
       <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between shadow-lg">
         <div>
-          <span className="text-xs text-zinc-400 font-semibold">Total Revenue Collected</span>
+          <span className="text-xs text-zinc-400 font-semibold">{t('Total Revenue', 'Total Revenue Collected')}</span>
           <p className="text-3xl font-black text-emerald-400 font-mono mt-1">{formatCurrency(totalCollected)}</p>
         </div>
         <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -158,7 +160,7 @@ export const PaymentsManagement: React.FC = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search bills by Payment ID, Job Reference, Customer Name, Transaction Ref..."
+          placeholder={t('Search Bills', 'Search bills by Payment ID, Job Reference, Customer Name, Transaction Ref...')}
           className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
         />
       </div>
@@ -169,22 +171,22 @@ export const PaymentsManagement: React.FC = () => {
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-950/60 text-zinc-400 font-medium">
-                <th className="py-3.5 px-4">Payment ID</th>
-                <th className="py-3.5 px-4">Job Reference</th>
-                <th className="py-3.5 px-4">Customer</th>
-                <th className="py-3.5 px-4">Method</th>
-                <th className="py-3.5 px-4">Transaction Ref</th>
-                <th className="py-3.5 px-4 text-right">Amount</th>
-                <th className="py-3.5 px-4 text-center">Status</th>
-                <th className="py-3.5 px-4">Date & Time</th>
-                {isAdmin && <th className="py-3.5 px-4 text-center">Actions</th>}
+                <th className="py-3.5 px-4">{t('Payment ID', 'Payment ID')}</th>
+                <th className="py-3.5 px-4">{t('Job ID', 'Job Reference')}</th>
+                <th className="py-3.5 px-4">{t('Customer', 'Customer')}</th>
+                <th className="py-3.5 px-4">{t('Payment Method', 'Method')}</th>
+                <th className="py-3.5 px-4">{t('Transaction Ref', 'Transaction Ref')}</th>
+                <th className="py-3.5 px-4 text-right">{t('Amount', 'Amount')}</th>
+                <th className="py-3.5 px-4 text-center">{t('Status', 'Status')}</th>
+                <th className="py-3.5 px-4">{t('Date & Time', 'Date & Time')}</th>
+                {isAdmin && <th className="py-3.5 px-4 text-center">{t('Actions', 'Actions')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/50">
               {filteredPayments.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 9 : 8} className="py-12 text-center text-zinc-500">
-                    No bill or payment records found.
+                    {t('No Bills Found', 'No bill or payment records found.')}
                   </td>
                 </tr>
               ) : (
@@ -195,7 +197,7 @@ export const PaymentsManagement: React.FC = () => {
                     <td className="py-3.5 px-4 font-semibold text-white">{p.customerName}</td>
                     <td className="py-3.5 px-4">
                       <span className="text-[10px] px-2 py-0.5 rounded uppercase font-bold bg-zinc-800 text-zinc-300">
-                        {p.paymentMethod}
+                        {p.paymentMethod === 'cash' ? t('Cash', 'Cash') : p.paymentMethod === 'upi' ? t('UPI', 'UPI') : p.paymentMethod === 'card' ? t('Card', 'Card') : t('Net Banking', 'Net Banking')}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 font-mono text-zinc-400 text-[11px]">{p.transactionRef || '—'}</td>
@@ -205,7 +207,7 @@ export const PaymentsManagement: React.FC = () => {
                     <td className="py-3.5 px-4 text-center">
                       <span className="text-[10px] px-2.5 py-0.5 rounded-full font-bold uppercase bg-green-500/20 text-green-500 border border-green-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)] flex items-center justify-center gap-1 w-fit mx-auto">
                         <CheckCircle2 className="w-3 h-3 text-green-500" />
-                        <span className="text-green-500 font-bold">PAID ✓</span>
+                        <span className="text-green-500 font-bold">{t('Paid', 'PAID')} ✓</span>
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-zinc-400 text-[11px]">{formatDateTime(p.paymentDate)}</td>
@@ -218,8 +220,8 @@ export const PaymentsManagement: React.FC = () => {
                           type="button"
                           onClick={() => setBillToDelete(p)}
                           className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 text-rose-400 hover:text-white transition"
-                          title="Permanently delete"
-                          aria-label="Permanently delete"
+                          title={t('Delete Bill', 'Permanently delete')}
+                          aria-label={t('Delete Bill', 'Permanently delete')}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -244,19 +246,19 @@ export const PaymentsManagement: React.FC = () => {
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Bill ID:</span>
+                <span className="text-zinc-400">{t('Payment ID', 'Bill ID')}:</span>
                 <span className="font-mono font-bold text-cyan-400">{billToDelete.id}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Job Reference:</span>
+                <span className="text-zinc-400">{t('Job ID', 'Job Reference')}:</span>
                 <span className="font-mono text-zinc-300">{billToDelete.jobId}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Customer:</span>
+                <span className="text-zinc-400">{t('Customer', 'Customer')}:</span>
                 <span className="text-white font-semibold">{billToDelete.customerName}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Amount:</span>
+                <span className="text-zinc-400">{t('Amount', 'Amount')}:</span>
                 <span className="font-mono font-bold text-emerald-400">{formatCurrency(billToDelete.amount)}</span>
               </div>
             </div>
@@ -275,12 +277,12 @@ export const PaymentsManagement: React.FC = () => {
               <X className="w-5 h-5" />
             </button>
 
-            <h2 className="text-lg font-bold text-white mb-1">Record Offline Payment</h2>
-            <p className="text-xs text-zinc-400 mb-4">Mark customer invoice as paid in cash or offline transfer</p>
+            <h2 className="text-lg font-bold text-white mb-1">{t('Record Payment', 'Record Offline Payment')}</h2>
+            <p className="text-xs text-zinc-400 mb-4">{t('Enter payment details to confirm bill', 'Mark customer invoice as paid in cash or offline transfer')}</p>
 
             <form onSubmit={handleRecordPayment} className="space-y-3 text-xs">
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Select Job</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Select Job', 'Select Job')}</label>
                 <select
                   required
                   value={formData.jobId}
@@ -289,14 +291,14 @@ export const PaymentsManagement: React.FC = () => {
                 >
                   {jobs.map((j) => (
                     <option key={j.id} value={j.id}>
-                      {j.id} — {j.customerName} ({j.category})
+                      {j.id} — {j.customerName} ({t(j.category, j.category)})
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Received Amount (₹)</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Amount', 'Received Amount (₹)')}</label>
                 <input
                   type="number"
                   required
@@ -307,26 +309,26 @@ export const PaymentsManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Payment Method</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Payment Method', 'Payment Method')}</label>
                 <select
                   value={formData.paymentMethod}
                   onChange={(e) => setFormData({ ...formData, paymentMethod: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-cyan-500"
                 >
-                  <option value="cash">Cash on Delivery / Direct Cash</option>
-                  <option value="upi">UPI / GPay / QR Scan</option>
-                  <option value="card">Card POS Terminal</option>
-                  <option value="netbanking">Net Banking Transfer</option>
+                  <option value="cash">{t('Cash', 'Cash on Delivery / Direct Cash')}</option>
+                  <option value="upi">{t('UPI', 'UPI / GPay / QR Scan')}</option>
+                  <option value="card">{t('Card', 'Card POS Terminal')}</option>
+                  <option value="netbanking">{t('Net Banking', 'Net Banking Transfer')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Transaction Ref / Cheque No.</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Transaction Ref', 'Transaction Ref / Cheque No.')}</label>
                 <input
                   type="text"
                   value={formData.transactionRef}
                   onChange={(e) => setFormData({ ...formData, transactionRef: e.target.value })}
-                  placeholder="Optional reference number"
+                  placeholder={t('Optional reference number', 'Optional reference number')}
                   className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-cyan-500"
                 />
               </div>
@@ -337,13 +339,13 @@ export const PaymentsManagement: React.FC = () => {
                   onClick={() => setShowRecordModal(false)}
                   className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 font-semibold"
                 >
-                  Cancel
+                  {t('Cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold"
                 >
-                  Confirm & Update Job Status
+                  {t('Confirm Payment', 'Confirm & Update Job Status')}
                 </button>
               </div>
             </form>
@@ -353,3 +355,4 @@ export const PaymentsManagement: React.FC = () => {
     </div>
   );
 };
+

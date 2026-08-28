@@ -83,7 +83,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
       }
       fetchWorkerData();
     } catch (err: any) {
-      alert(err.message || 'Attendance update failed');
+      alert(err.message || t('Attendance update failed', 'Attendance update failed'));
     }
   };
 
@@ -121,7 +121,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
       });
       fetchWorkerData();
     } catch (err: any) {
-      alert(err.message || 'Status transition failed');
+      alert(err.message || t('Status transition failed', 'Status transition failed'));
     }
   };
 
@@ -140,13 +140,13 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
         <div>
           <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-xs font-semibold mb-2">
             <Wrench className="w-3.5 h-3.5" />
-            <span>Field Electrician Terminal</span>
+            <span>{t('Field Electrician Terminal', 'Field Electrician Terminal')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Hello, {user?.name || 'Technician'}
+            {t('Hello', 'Hello')}, {user?.name || t('Technician', 'Technician')}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-            Status: <span className="font-semibold text-emerald-400">On Duty</span> • Rating: ★{' '}
+            {t('Status', 'Status')}: <span className="font-semibold text-emerald-400">{t('On Duty', 'On Duty')}</span> • {t('Rating', 'Rating')}: ★{' '}
             {workerProfile?.rating || '4.9'} / 5.0
           </p>
         </div>
@@ -162,7 +162,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
             }`}
           >
             <Navigation className={`w-4 h-4 ${isSharingGps ? 'animate-pulse text-emerald-400' : ''}`} />
-            {isSharingGps ? 'GPS Radar Active' : 'Enable Live GPS'}
+            {isSharingGps ? t('GPS Radar Active', 'GPS Radar Active') : t('Enable Live GPS', 'Enable Live GPS')}
           </button>
 
           <button
@@ -174,7 +174,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
             }`}
           >
             <CalendarCheck className="w-4 h-4" />
-            {isCheckedIn ? 'Check Out of Duty' : 'Daily Check In'}
+            {isCheckedIn ? t('Check-Out', 'Check-Out') : t('Check-In', 'Check-In')}
           </button>
         </div>
       </div>
@@ -182,31 +182,31 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs text-zinc-400 font-semibold">Active Field Tasks</span>
+          <span className="text-xs text-zinc-400 font-semibold">{t('Active Field Tasks', 'Active Field Tasks')}</span>
           <p className="text-2xl font-black text-cyan-400 font-mono mt-1">{activeJobs.length}</p>
-          <span className="text-[11px] text-zinc-500 mt-1 block">Assigned / In-flight</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">{t('Assigned', 'Assigned')}</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs text-zinc-400 font-semibold">Awaiting Admin Verification</span>
+          <span className="text-xs text-zinc-400 font-semibold">{t('Awaiting Admin Verification', 'Awaiting Admin Verification')}</span>
           <p className="text-2xl font-black text-amber-400 font-mono mt-1">{pendingVerification.length}</p>
-          <span className="text-[11px] text-zinc-500 mt-1 block">Work details submitted</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">{t('Work details submitted', 'Work details submitted')}</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs text-zinc-400 font-semibold">Completed Jobs</span>
+          <span className="text-xs text-zinc-400 font-semibold">{t('Completed Jobs', 'Completed Jobs')}</span>
           <p className="text-2xl font-black text-emerald-400 font-mono mt-1">
             {workerProfile?.completedJobsCount || jobs.filter((j) => ['PAID', 'CLOSED'].includes(j.status)).length}
           </p>
-          <span className="text-[11px] text-zinc-500 mt-1 block">Total lifetime jobs</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">{t('Total completed jobs', 'Total completed jobs')}</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-zinc-900/80 border border-zinc-800">
-          <span className="text-xs text-zinc-400 font-semibold">Monthly Basic Pay</span>
+          <span className="text-xs text-zinc-400 font-semibold">{t('Basic Salary', 'Basic Salary')}</span>
           <p className="text-2xl font-black text-purple-400 font-mono mt-1">
             {formatCurrency(workerProfile?.basicSalary || 18000)}
           </p>
-          <span className="text-[11px] text-zinc-500 mt-1 block">+ {workerProfile?.commissionRate || 10}% Commission</span>
+          <span className="text-[11px] text-zinc-500 mt-1 block">+ {workerProfile?.commissionRate || 10}% {t('Commission', 'Commission')}</span>
         </div>
       </div>
 
@@ -214,12 +214,12 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
       <div className="space-y-4">
         <h2 className="text-base font-bold text-white flex items-center gap-2">
           <Zap className="w-4 h-4 text-cyan-400" />
-          Active Work Orders ({activeJobs.length})
+          {t('Active Work Orders', 'Active Work Orders')} ({activeJobs.length})
         </h2>
 
         {activeJobs.length === 0 ? (
           <div className="p-12 rounded-3xl bg-zinc-900/40 border border-zinc-800 text-center text-xs text-zinc-500">
-            No active jobs in your queue. Admin will assign new requests shortly.
+            {t('No active jobs in your queue.', 'No active jobs in your queue. Admin will assign new requests shortly.')}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -232,7 +232,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
                 <div className="flex items-start justify-between">
                   <div>
                     <span className="text-xs font-mono font-bold text-cyan-400">{job.id}</span>
-                    <h3 className="text-base font-bold text-white mt-0.5">{job.category}</h3>
+                    <h3 className="text-base font-bold text-white mt-0.5">{t(job.category, job.category)}</h3>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <PriorityBadge priority={job.priority} size="sm" />
@@ -270,7 +270,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
                       onClick={(e) => handleQuickStatus(job.id, 'ACCEPTED', e)}
                       className="w-full py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md transition"
                     >
-                      ✓ Accept Job
+                      ✓ {t('Accept', 'Accept Job')}
                     </button>
                   )}
 
@@ -279,7 +279,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
                       onClick={(e) => handleQuickStatus(job.id, 'ON_THE_WAY', e)}
                       className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md transition"
                     >
-                      🚀 Start Travel (On The Way)
+                      🚀 {t('On The Way', 'Start Travel (On The Way)')}
                     </button>
                   )}
 
@@ -288,7 +288,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
                       onClick={(e) => handleQuickStatus(job.id, 'REACHED', e)}
                       className="w-full py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold text-xs shadow-md transition"
                     >
-                      📍 Reached Customer Site
+                      📍 {t('Reached Site', 'Reached Customer Site')}
                     </button>
                   )}
 
@@ -297,7 +297,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
                       onClick={(e) => handleQuickStatus(job.id, 'WORK_STARTED', e)}
                       className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs shadow-md transition"
                     >
-                      ⚡ Start Electrical Work
+                      ⚡ {t('Start Work', 'Start Electrical Work')}
                     </button>
                   )}
 
@@ -306,7 +306,7 @@ export const WorkerDashboard: React.FC<WorkerDashboardProps> = ({ onSelectJob, o
                       onClick={() => onSelectJob(job.id)}
                       className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-black text-xs shadow-md transition flex items-center justify-center gap-1.5"
                     >
-                      <span>Submit Work & Materials For Admin Review</span>
+                      <span>{t('Submit for Verification', 'Submit Work & Materials For Admin Review')}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   )}

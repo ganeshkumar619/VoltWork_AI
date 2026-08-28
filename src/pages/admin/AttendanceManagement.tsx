@@ -12,9 +12,11 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../lib/api.ts';
 import { formatDate } from '../../lib/formatters.ts';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { AttendanceRecord, WorkerProfile } from '../../types/index.ts';
 
 export const AttendanceManagement: React.FC = () => {
+  const { t } = useI18n();
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [workers, setWorkers] = useState<WorkerProfile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,7 +65,7 @@ export const AttendanceManagement: React.FC = () => {
       setShowAddModal(false);
       fetchData();
     } catch (err: any) {
-      alert(err.message || 'Failed to save attendance');
+      alert(err.message || t('operation_failed', 'Failed to save attendance'));
     }
   };
 
@@ -71,9 +73,12 @@ export const AttendanceManagement: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white">Technician Attendance & Working Hours</h1>
+          <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
+            <CalendarCheck className="w-7 h-7 text-cyan-400" />
+            {t('Attendance Management', 'Technician Attendance & Working Hours')}
+          </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Real-time daily check-in, check-out, working hours calculation, and GPS stamps
+            {t('Real-time daily check-in, check-out, working hours calculation, and GPS stamps', 'Real-time daily check-in, check-out, working hours calculation, and GPS stamps')}
           </p>
         </div>
 
@@ -82,7 +87,7 @@ export const AttendanceManagement: React.FC = () => {
           className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-2"
         >
           <Plus className="w-4 h-4" />
-          Record / Adjust Attendance
+          {t('Record Attendance', 'Record / Adjust Attendance')}
         </button>
       </div>
 
@@ -92,20 +97,20 @@ export const AttendanceManagement: React.FC = () => {
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-950/60 text-zinc-400 font-medium">
-                <th className="py-3.5 px-4">Technician</th>
-                <th className="py-3.5 px-4">Date</th>
-                <th className="py-3.5 px-4">Check-In</th>
-                <th className="py-3.5 px-4">Check-Out</th>
-                <th className="py-3.5 px-4 text-center">Total Working Hours</th>
-                <th className="py-3.5 px-4 text-center">Status</th>
-                <th className="py-3.5 px-4">GPS Location</th>
+                <th className="py-3.5 px-4">{t('Worker Name', 'Technician')}</th>
+                <th className="py-3.5 px-4">{t('Date', 'Date')}</th>
+                <th className="py-3.5 px-4">{t('Check In', 'Check-In')}</th>
+                <th className="py-3.5 px-4">{t('Check Out', 'Check-Out')}</th>
+                <th className="py-3.5 px-4 text-center">{t('Working Hours', 'Total Working Hours')}</th>
+                <th className="py-3.5 px-4 text-center">{t('Status', 'Status')}</th>
+                <th className="py-3.5 px-4">{t('GPS Location', 'GPS Location')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/50">
               {attendance.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-zinc-500">
-                    No attendance records for today.
+                    {t('No Attendance Records', 'No attendance records for today.')}
                   </td>
                 </tr>
               ) : (
@@ -116,7 +121,7 @@ export const AttendanceManagement: React.FC = () => {
                     <td className="py-3.5 px-4 font-mono text-cyan-300">{a.checkIn || '—'}</td>
                     <td className="py-3.5 px-4 font-mono text-zinc-400">{a.checkOut || '—'}</td>
                     <td className="py-3.5 px-4 text-center font-mono font-bold text-emerald-400">
-                      {a.workingHours ? `${a.workingHours} hrs` : 'In Progress'}
+                      {a.workingHours ? `${a.workingHours} ${t('hours', 'hrs')}` : t('In Progress', 'In Progress')}
                     </td>
                     <td className="py-3.5 px-4 text-center">
                       <span
@@ -128,11 +133,11 @@ export const AttendanceManagement: React.FC = () => {
                             : 'bg-rose-500/20 text-rose-400 border border-rose-500/30'
                         }`}
                       >
-                        {a.status}
+                        {a.status === 'present' ? t('Present', 'Present') : a.status === 'half_day' ? t('Half Day', 'Half Day') : t('Absent', 'Absent')}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-zinc-500 font-mono text-[11px]">
-                      {a.locationLat ? `${a.locationLat.toFixed(3)}, ${a.locationLng?.toFixed(3)}` : 'App check-in'}
+                      {a.locationLat ? `${a.locationLat.toFixed(3)}, ${a.locationLng?.toFixed(3)}` : t('App Check-in', 'App check-in')}
                     </td>
                   </tr>
                 ))
@@ -153,12 +158,12 @@ export const AttendanceManagement: React.FC = () => {
               <X className="w-5 h-5" />
             </button>
 
-            <h2 className="text-lg font-bold text-white mb-1">Record Technician Attendance</h2>
-            <p className="text-xs text-zinc-400 mb-4">Manual adjustment or duty registration</p>
+            <h2 className="text-lg font-bold text-white mb-1">{t('Record Attendance', 'Record Technician Attendance')}</h2>
+            <p className="text-xs text-zinc-400 mb-4">{t('Manual adjustment or duty registration', 'Manual adjustment or duty registration')}</p>
 
             <form onSubmit={handleSaveAttendance} className="space-y-3 text-xs">
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Technician</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Worker Name', 'Technician')}</label>
                 <select
                   required
                   value={formData.workerId}
@@ -174,7 +179,7 @@ export const AttendanceManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Date</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Date', 'Date')}</label>
                 <input
                   type="date"
                   required
@@ -186,7 +191,7 @@ export const AttendanceManagement: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-300 font-semibold mb-1">Check In Time</label>
+                  <label className="block text-zinc-300 font-semibold mb-1">{t('Check In', 'Check In Time')}</label>
                   <input
                     type="time"
                     value={formData.checkIn}
@@ -196,7 +201,7 @@ export const AttendanceManagement: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-zinc-300 font-semibold mb-1">Check Out Time</label>
+                  <label className="block text-zinc-300 font-semibold mb-1">{t('Check Out', 'Check Out Time')}</label>
                   <input
                     type="time"
                     value={formData.checkOut}
@@ -207,16 +212,16 @@ export const AttendanceManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Attendance Status</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Status', 'Attendance Status')}</label>
                 <select
                   value={formData.status}
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                   className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-cyan-500"
                 >
-                  <option value="present">Present (Full Day)</option>
-                  <option value="half_day">Half Day</option>
-                  <option value="leave">Approved Leave</option>
-                  <option value="absent">Absent</option>
+                  <option value="present">{t('Present', 'Present (Full Day)')}</option>
+                  <option value="half_day">{t('Half Day', 'Half Day')}</option>
+                  <option value="leave">{t('Leave', 'Approved Leave')}</option>
+                  <option value="absent">{t('Absent', 'Absent')}</option>
                 </select>
               </div>
 
@@ -226,13 +231,13 @@ export const AttendanceManagement: React.FC = () => {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 font-semibold"
                 >
-                  Cancel
+                  {t('Cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold"
                 >
-                  Save Attendance
+                  {t('Save', 'Save Attendance')}
                 </button>
               </div>
             </form>
@@ -242,3 +247,4 @@ export const AttendanceManagement: React.FC = () => {
     </div>
   );
 };
+

@@ -23,10 +23,12 @@ import { formatCurrency, formatDate } from '../../lib/formatters.ts';
 import { PermanentDeleteModal } from '../../components/PermanentDeleteModal.tsx';
 import { useToast } from '../../components/ToastNotification.tsx';
 import { useAuth } from '../../lib/auth.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { WorkerProfile } from '../../types/index.ts';
 
 export const WorkerManagement: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
   const { toast } = useToast();
   const [workers, setWorkers] = useState<WorkerProfile[]>([]);
@@ -59,7 +61,7 @@ export const WorkerManagement: React.FC = () => {
       setWorkers(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load workers:', err);
-      toast.error('Failed to load workers');
+      toast.error(t('operation_failed', 'Failed to load workers'));
     } finally {
       setLoading(false);
     }
@@ -85,7 +87,7 @@ export const WorkerManagement: React.FC = () => {
 
       setShowAddModal(false);
       fetchWorkers();
-      toast.success(`Electrician ${formData.name} added successfully`);
+      toast.success(`${t('Worker', 'Electrician')} ${formData.name} ${t('Success', 'added successfully')}`);
       setFormData({
         name: '',
         email: '',
@@ -99,7 +101,7 @@ export const WorkerManagement: React.FC = () => {
         address: 'Kovilpatti, Thoothukudi District, Tamilnadu - 628716',
       });
     } catch (err: any) {
-      toast.error(err.message || 'Failed to add worker');
+      toast.error(err.message || t('operation_failed', 'Failed to add worker'));
     }
   };
 
@@ -108,11 +110,11 @@ export const WorkerManagement: React.FC = () => {
       await apiRequest(`/api/workers/${worker.id}`, {
         method: 'DELETE',
       });
-      toast.success('workers permanently deleted');
+      toast.success(t('operation_successful', 'workers permanently deleted'));
       setWorkerToDelete(null);
       fetchWorkers();
     } catch (error: any) {
-      toast.error(error.message || 'Failed to delete worker');
+      toast.error(error.message || t('operation_failed', 'Failed to delete worker'));
     }
   };
 
@@ -142,10 +144,10 @@ export const WorkerManagement: React.FC = () => {
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
             <UserCheck className="w-7 h-7 text-cyan-400" />
-            Electricians & Workforce
+            {t('Electricians & Workforce', 'Electricians & Workforce')}
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Manage certified electricians, skill profiles, payroll parameters, and real-time field status
+            {t('Manage certified electricians, skill profiles, payroll parameters, and real-time field status', 'Manage certified electricians, skill profiles, payroll parameters, and real-time field status')}
           </p>
         </div>
 
@@ -155,7 +157,7 @@ export const WorkerManagement: React.FC = () => {
             onClick={fetchWorkers}
             disabled={loading}
             className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition disabled:opacity-50"
-            title="Refresh workers"
+            title={t('refresh', 'Refresh workers')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -168,7 +170,7 @@ export const WorkerManagement: React.FC = () => {
               className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold transition flex items-center gap-2 text-xs shadow-lg shadow-cyan-500/25 active:scale-95"
             >
               <Plus className="w-4 h-4" />
-              Add Electrician
+              {t('Add Worker', 'Add Electrician')}
             </button>
           )}
         </div>
@@ -183,7 +185,7 @@ export const WorkerManagement: React.FC = () => {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search workers by name, phone, specialization..."
+            placeholder={t('Search Workers', 'Search workers by name, phone, specialization...')}
             className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
           />
         </div>
@@ -196,10 +198,10 @@ export const WorkerManagement: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value as any)}
             className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500 appearance-none cursor-pointer"
           >
-            <option value="all">All Electricians</option>
-            <option value="available">Available Now</option>
-            <option value="on_job">On Active Job</option>
-            <option value="inactive">Inactive</option>
+            <option value="all">{t('All Availability', 'All Electricians')}</option>
+            <option value="available">{t('Available', 'Available Now')}</option>
+            <option value="on_job">{t('Currently on Job', 'On Active Job')}</option>
+            <option value="inactive">{t('Inactive', 'Inactive')}</option>
           </select>
         </div>
       </div>
@@ -209,7 +211,7 @@ export const WorkerManagement: React.FC = () => {
         {filtered.length === 0 ? (
           <div className="col-span-full p-12 text-center text-zinc-500 bg-zinc-900/40 rounded-2xl border border-zinc-800">
             <UserCheck className="w-8 h-8 mx-auto mb-2 text-zinc-700 opacity-50" />
-            No electricians found matching criteria.
+            {t('No Workers Yet', 'No electricians found matching criteria.')}
           </div>
         ) : (
           filtered.map((w) => {
@@ -227,8 +229,8 @@ export const WorkerManagement: React.FC = () => {
                       <h3 className="text-sm font-bold text-white">{w.name}</h3>
                       <div className="flex items-center gap-1 text-[11px] text-zinc-400">
                         <Star className="w-3 h-3 text-amber-400 fill-amber-400" />
-                        <span>{w.rating || 5.0} rating</span>
-                        <span>• {w.experienceYears}y exp</span>
+                        <span>{w.rating || 5.0} {t('Rating', 'rating')}</span>
+                        <span>• {w.experienceYears}y {t('Experience', 'exp')}</span>
                       </div>
                     </div>
                   </div>
@@ -242,20 +244,24 @@ export const WorkerManagement: React.FC = () => {
                         : 'bg-zinc-800 text-zinc-400'
                     }`}
                   >
-                    {w.availability?.replace('_', ' ') || 'AVAILABLE'}
+                    {w.availability === 'available'
+                      ? t('Available', 'Available')
+                      : w.availability === 'on_job'
+                      ? t('On Job', 'On Job')
+                      : t('Inactive', 'Inactive')}
                   </span>
                 </div>
 
                 {/* Skills Pills */}
                 <div>
-                  <span className="text-[11px] text-zinc-500 block mb-1.5 font-medium">Specializations:</span>
+                  <span className="text-[11px] text-zinc-500 block mb-1.5 font-medium">{t('Skills', 'Specializations')}:</span>
                   <div className="flex flex-wrap gap-1">
                     {(w.skills || []).map((s, idx) => (
                       <span
                         key={idx}
                         className="text-[10px] px-2 py-0.5 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-300"
                       >
-                        {s}
+                        {t(s, s)}
                       </span>
                     ))}
                   </div>
@@ -272,14 +278,14 @@ export const WorkerManagement: React.FC = () => {
                     <span className="truncate">{w.email}</span>
                   </div>
                   <div className="flex items-center justify-between pt-1 border-t border-zinc-800">
-                    <span>Base Salary:</span>
+                    <span>{t('Basic Salary', 'Base Salary')}:</span>
                     <span className="font-mono font-bold text-white">{formatCurrency(w.basicSalary)} /mo</span>
                   </div>
                 </div>
 
                 {/* Bottom Actions Row */}
                 <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px]">
-                  <span className="text-cyan-400/90 font-mono">{w.completedJobsCount || 0} jobs done</span>
+                  <span className="text-cyan-400/90 font-mono">{w.completedJobsCount || 0} {t('completed', 'jobs done')}</span>
 
                   {/* Only ADMIN can see delete button */}
                   {isAdmin && (
@@ -288,11 +294,11 @@ export const WorkerManagement: React.FC = () => {
                       type="button"
                       onClick={() => setWorkerToDelete(w)}
                       className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 transition flex items-center gap-1.5 font-bold shadow-sm active:scale-95 group"
-                      title="Permanently delete"
-                      aria-label="Permanently delete"
+                      title={t('Delete Worker', 'Permanently delete')}
+                      aria-label={t('Delete Worker', 'Permanently delete')}
                     >
                       <Trash2 className="w-3.5 h-3.5 text-rose-400 group-hover:text-white" />
-                      <span>Delete</span>
+                      <span>{t('Delete', 'Delete')}</span>
                     </button>
                   )}
                 </div>
@@ -313,15 +319,15 @@ export const WorkerManagement: React.FC = () => {
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Technician:</span>
+                <span className="text-zinc-400">{t('Worker Name', 'Technician')}:</span>
                 <span className="text-white font-semibold">{workerToDelete.name}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Phone:</span>
+                <span className="text-zinc-400">{t('Phone', 'Phone')}:</span>
                 <span className="text-zinc-300 font-mono">{workerToDelete.phone}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Base Salary:</span>
+                <span className="text-zinc-400">{t('Basic Salary', 'Base Salary')}:</span>
                 <span className="font-mono font-bold text-emerald-400">{formatCurrency(workerToDelete.basicSalary)} /mo</span>
               </div>
             </div>
@@ -336,7 +342,7 @@ export const WorkerManagement: React.FC = () => {
             <div className="flex items-center justify-between mb-4 border-b border-zinc-800 pb-3">
               <div className="flex items-center gap-2">
                 <UserCheck className="w-5 h-5 text-cyan-400" />
-                <h3 className="text-base font-bold text-white">Register New Electrician</h3>
+                <h3 className="text-base font-bold text-white">{t('Add Certified Electrician', 'Register New Electrician')}</h3>
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
@@ -348,7 +354,7 @@ export const WorkerManagement: React.FC = () => {
 
             <form onSubmit={handleAddWorker} className="space-y-3.5 text-xs">
               <div>
-                <label className="block text-zinc-400 font-semibold mb-1">Full Name *</label>
+                <label className="block text-zinc-400 font-semibold mb-1">{t('Worker Name', 'Full Name')} *</label>
                 <input
                   required
                   type="text"
@@ -361,7 +367,7 @@ export const WorkerManagement: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-400 font-semibold mb-1">Mobile Number *</label>
+                  <label className="block text-zinc-400 font-semibold mb-1">{t('Phone', 'Mobile Number')} *</label>
                   <input
                     required
                     type="tel"
@@ -372,7 +378,7 @@ export const WorkerManagement: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-400 font-semibold mb-1">Email Address *</label>
+                  <label className="block text-zinc-400 font-semibold mb-1">{t('Email', 'Email Address')} *</label>
                   <input
                     required
                     type="email"
@@ -385,7 +391,7 @@ export const WorkerManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-400 font-semibold mb-1">Login Password *</label>
+                <label className="block text-zinc-400 font-semibold mb-1">{t('Password', 'Login Password')} *</label>
                 <input
                   required
                   type="password"
@@ -398,7 +404,7 @@ export const WorkerManagement: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-zinc-400 font-semibold mb-1">Experience (Years)</label>
+                  <label className="block text-zinc-400 font-semibold mb-1">{t('Experience', 'Experience (Years)')}</label>
                   <input
                     type="number"
                     min="0"
@@ -409,7 +415,7 @@ export const WorkerManagement: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-zinc-400 font-semibold mb-1">Base Salary (₹ / Mo)</label>
+                  <label className="block text-zinc-400 font-semibold mb-1">{t('Basic Salary', 'Base Salary (₹ / Mo)')}</label>
                   <input
                     type="number"
                     min="0"
@@ -422,7 +428,7 @@ export const WorkerManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-400 font-semibold mb-1">Skills & Certifications (Comma separated)</label>
+                <label className="block text-zinc-400 font-semibold mb-1">{t('Skills', 'Skills & Certifications (Comma separated)')}</label>
                 <input
                   type="text"
                   value={formData.skills}
@@ -438,13 +444,13 @@ export const WorkerManagement: React.FC = () => {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2.5 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white font-semibold"
                 >
-                  Cancel
+                  {t('Cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold transition shadow-lg shadow-cyan-500/25"
                 >
-                  Save Electrician
+                  {t('Save', 'Save Electrician')}
                 </button>
               </div>
             </form>
@@ -454,3 +460,4 @@ export const WorkerManagement: React.FC = () => {
     </div>
   );
 };
+

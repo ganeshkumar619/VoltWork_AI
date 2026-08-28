@@ -64,8 +64,8 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
   // Run AI Problem Analysis using server Gemini API
   const handleRunAiAnalysis = async () => {
     if (!problemDescription.trim()) {
-      setFormErrors((prev) => ({ ...prev, problemDescription: 'Please enter a description to run AI analysis' }));
-      setErrorMsg('Please describe the electrical issue first to run AI diagnosis.');
+      setFormErrors((prev) => ({ ...prev, problemDescription: t('Please fill all required fields', 'Please enter a description to run AI analysis') }));
+      setErrorMsg(t('Please fill all required fields', 'Please describe the electrical issue first to run AI diagnosis.'));
       return;
     }
 
@@ -105,12 +105,12 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
   const detectLocation = () => {
     if (!navigator.geolocation) {
       setGeoStatus('error');
-      setGeoMessage('Geolocation is not supported by your browser. Please enter address manually.');
+      setGeoMessage(t('location_permission_denied', 'Geolocation is not supported by your browser. Please enter address manually.'));
       return;
     }
 
     setGeoStatus('detecting');
-    setGeoMessage('Locating your GPS coordinates...');
+    setGeoMessage(t('Acquiring GPS...', 'Locating your GPS coordinates...'));
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -119,7 +119,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         setLatitude(lat);
         setLongitude(lng);
         setGeoStatus('detected');
-        setGeoMessage(`GPS captured: ${lat}, ${lng}`);
+        setGeoMessage(`${t('GPS Captured ✓', 'GPS captured:')} ${lat}, ${lng}`);
         if (!address) {
           setAddress(`GPS Location (${lat}, ${lng}) - Kovilpatti & Surrounding Area`);
         }
@@ -128,10 +128,10 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         console.warn('Geolocation error:', err);
         if (err.code === 1) {
           setGeoStatus('denied');
-          setGeoMessage('Location access denied. Please type your service address below.');
+          setGeoMessage(t('Location Permission Denied', 'Location access denied. Please type your service address below.'));
         } else {
           setGeoStatus('error');
-          setGeoMessage('Unable to retrieve GPS coordinates. Please enter your address manually.');
+          setGeoMessage(t('Enter Address Manually', 'Unable to retrieve GPS coordinates. Please enter your address manually.'));
         }
       },
       { timeout: 10000, enableHighAccuracy: true }
@@ -153,15 +153,15 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
     const errors: { [key: string]: string } = {};
 
     if (!problemDescription || problemDescription.trim() === '') {
-      errors.problemDescription = 'Problem description is required (*)';
+      errors.problemDescription = `${t('Problem Description', 'Problem description')} ${t('is required', 'is required')}`;
     }
 
     if (!category || category.trim() === '') {
-      errors.category = 'Service category is required (*)';
+      errors.category = `${t('Category', 'Service category')} ${t('is required', 'is required')}`;
     }
 
     if (!address || address.trim() === '') {
-      errors.address = 'Service property address is required (*)';
+      errors.address = `${t('Address', 'Service property address')} ${t('is required', 'is required')}`;
     }
 
     setFormErrors(errors);
@@ -172,7 +172,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
     e.preventDefault();
 
     if (!validate()) {
-      setErrorMsg('Please correct the highlighted fields before submitting.');
+      setErrorMsg(t('Please fill all required fields', 'Please correct the highlighted fields before submitting.'));
       return;
     }
 
@@ -204,7 +204,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
       onSuccess(newJob.id);
     } catch (err: any) {
       console.error('Job submission failed:', err);
-      setErrorMsg(err.message || 'Failed to submit service request. Please check inputs.');
+      setErrorMsg(err.message || t('Operation Failed', 'Failed to submit service request. Please check inputs.'));
     } finally {
       setSubmitting(false);
     }
@@ -216,11 +216,11 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
       <div>
         <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-semibold mb-2">
           <Zap className="w-3.5 h-3.5" />
-          <span>VoltWork AI Rapid Dispatch</span>
+          <span>{t('VoltWork AI Rapid Dispatch', 'VoltWork AI Rapid Dispatch')}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-white">Book Electrical Service</h1>
+        <h1 className="text-2xl sm:text-3xl font-black text-white">{t('Book Electrical Service', 'Book Electrical Service')}</h1>
         <p className="text-xs sm:text-sm text-zinc-400 mt-1">
-          Provide problem details to get real-time AI safety analysis & certified electrician assignment
+          {t('Provide problem details to get real-time AI safety analysis & certified electrician assignment', 'Provide problem details to get real-time AI safety analysis & certified electrician assignment')}
         </p>
       </div>
 
@@ -235,14 +235,14 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         {/* Category & Priority Grid */}
         <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <span>1. Service Category & Urgency</span>
+            <span>{t('Service Category & Urgency', '1. Service Category & Urgency')}</span>
             <span className="text-rose-400 text-xs font-bold">*</span>
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                Electrical Category <span className="text-rose-400">*</span>
+                {t('Electrical Category', 'Electrical Category')} <span className="text-rose-400">*</span>
               </label>
               <select
                 value={category}
@@ -262,7 +262,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.name}>
-                    {c.name} ({c.nameTa})
+                    {c.nameTa ? `${c.nameTa} (${c.name})` : c.name}
                   </option>
                 ))}
               </select>
@@ -273,17 +273,17 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
 
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                Priority Level <span className="text-rose-400">*</span>
+                {t('Priority Level', 'Priority Level')} <span className="text-rose-400">*</span>
               </label>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as any)}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500"
               >
-                <option value="low">Low Priority (Routine check / installation)</option>
-                <option value="medium">Medium Priority (Standard repair)</option>
-                <option value="high">High Priority (Main appliance down / no power in room)</option>
-                <option value="emergency">⚡ Emergency (Sparking / Burning Smell / Shock Risk)</option>
+                <option value="low">{t('Low', 'Low Priority (Routine check / installation)')}</option>
+                <option value="medium">{t('Medium', 'Medium Priority (Standard repair)')}</option>
+                <option value="high">{t('High', 'High Priority (Main appliance down / no power in room)')}</option>
+                <option value="emergency">⚡ {t('Emergency', 'Emergency (Sparking / Burning Smell / Shock Risk)')}</option>
               </select>
             </div>
           </div>
@@ -293,21 +293,21 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <span>2. Problem Description & AI Technical Analysis</span>
+              <span>{t('Problem Description & AI Technical Analysis', '2. Problem Description & AI Technical Analysis')}</span>
               <span className="text-rose-400 text-xs font-bold">*</span>
             </h3>
             <button
               type="button"
               onClick={handleRunAiAnalysis}
               disabled={analyzing || !problemDescription.trim()}
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 text-zinc-950 text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-cyan-500/20"
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:from-cyan-400 hover:to-purple-500 disabled:opacity-50 text-zinc-950 text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-cyan-500/20 cursor-pointer"
             >
               {analyzing ? (
                 <span className="w-3.5 h-3.5 border-2 border-zinc-950 border-t-transparent rounded-full animate-spin" />
               ) : (
                 <Sparkles className="w-3.5 h-3.5 text-zinc-950" />
               )}
-              Run AI Diagnostic (Gemini 3.7)
+              {t('Run AI Problem Analysis', 'Run AI Diagnostic (Gemini 3.7)')}
             </button>
           </div>
 
@@ -326,7 +326,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
                   });
                 }
               }}
-              placeholder="Describe the issue clearly. E.g. Master bedroom ceiling fan running very slowly with humming sound, or MCB tripping immediately whenever the AC is turned on..."
+              placeholder={t('Describe the issue clearly...', 'Describe the issue clearly. E.g. Master bedroom ceiling fan running very slowly with humming sound, or MCB tripping immediately whenever the AC is turned on...')}
               className={`w-full px-4 py-3 rounded-2xl bg-zinc-950 border ${
                 formErrors.problemDescription ? 'border-rose-500 focus:border-rose-400' : 'border-zinc-800 focus:border-cyan-500'
               } text-xs text-white placeholder-zinc-500 focus:outline-none leading-relaxed resize-none`}
@@ -348,20 +348,20 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <span>3. Service Location & Schedule</span>
+              <span>{t('Service Location & Schedule', '3. Service Location & Schedule')}</span>
               <span className="text-rose-400 text-xs font-bold">*</span>
             </h3>
             <button
               type="button"
               onClick={detectLocation}
-              className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 transition"
+              className="text-xs text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/30 transition cursor-pointer"
             >
               <Navigation className="w-3.5 h-3.5" />
               {geoStatus === 'detecting'
-                ? 'Detecting GPS...'
+                ? t('Loading...', 'Detecting GPS...')
                 : geoStatus === 'detected'
-                ? 'GPS Captured ✓'
-                : 'Auto-Detect Live Location'}
+                ? t('GPS Captured ✓', 'GPS Captured ✓')
+                : t('Capture GPS Location', 'Auto-Detect Live Location')}
             </button>
           </div>
 
@@ -384,7 +384,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
 
           {/* Quick Area Presets */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">Quick Fill:</span>
+            <span className="text-[10px] text-zinc-400 font-semibold uppercase tracking-wider">{t('Quick Fill', 'Quick Fill')}:</span>
             <button
               type="button"
               onClick={() => {
@@ -430,7 +430,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-semibold text-zinc-300 mb-1.5">
-                Property Service Address <span className="text-rose-400">*</span>
+                {t('Address', 'Property Service Address')} <span className="text-rose-400">*</span>
               </label>
               <div className="relative">
                 <MapPin className="w-4 h-4 text-zinc-500 absolute left-3.5 top-3" />
@@ -448,7 +448,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
                       });
                     }
                   }}
-                  placeholder="Door No, Street Name, Landmark (e.g. Main Road, Mudukkumeendanpatti, Kovilpatti)"
+                  placeholder={t('Door No, Street Name, Landmark...', 'Door No, Street Name, Landmark (e.g. Main Road, Mudukkumeendanpatti, Kovilpatti)')}
                   className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-950 border ${
                     formErrors.address ? 'border-rose-500 focus:border-rose-400' : 'border-zinc-800 focus:border-cyan-500'
                   } text-xs text-white focus:outline-none`}
@@ -461,7 +461,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Preferred Date</label>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">{t('Preferred Date', 'Preferred Date')}</label>
                 <input
                   type="date"
                   value={preferredDate}
@@ -471,16 +471,16 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">Preferred Time Slot</label>
+                <label className="block text-xs font-semibold text-zinc-300 mb-1.5">{t('Preferred Time Slot', 'Preferred Time Slot')}</label>
                 <select
                   value={preferredTime}
                   onChange={(e) => setPreferredTime(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs text-white focus:outline-none focus:border-cyan-500"
                 >
-                  <option value="Immediate Emergency">Immediate Emergency (Next available tech)</option>
-                  <option value="09:00 AM - 12:00 PM">Morning (09:00 AM - 12:00 PM)</option>
-                  <option value="01:00 PM - 04:00 PM">Afternoon (01:00 PM - 04:00 PM)</option>
-                  <option value="04:00 PM - 07:00 PM">Evening (04:00 PM - 07:00 PM)</option>
+                  <option value="Immediate Emergency">{t('Emergency', 'Immediate Emergency (Next available tech)')}</option>
+                  <option value="09:00 AM - 12:00 PM">09:00 AM - 12:00 PM</option>
+                  <option value="01:00 PM - 04:00 PM">01:00 PM - 04:00 PM</option>
+                  <option value="04:00 PM - 07:00 PM">04:00 PM - 07:00 PM</option>
                 </select>
               </div>
             </div>
@@ -491,16 +491,16 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
         <div className="p-6 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-white">4. Photos of Fault / Switchboard (Optional)</h3>
-              <p className="text-xs text-zinc-400">Helps the technician bring the right spare parts</p>
+              <h3 className="text-sm font-bold text-white">{t('Fault Photos', '4. Photos of Fault / Switchboard (Optional)')}</h3>
+              <p className="text-xs text-zinc-400">{t('Helps technician bring right spare parts', 'Helps the technician bring the right spare parts')}</p>
             </div>
             <button
               type="button"
               onClick={handleAddSamplePhoto}
-              className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition"
+              className="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5 text-cyan-400" />
-              + Attach Photo
+              + {t('Upload Photos', 'Attach Photo')}
             </button>
           </div>
 
@@ -516,7 +516,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
                   <button
                     type="button"
                     onClick={() => setPhotos(photos.filter((_, i) => i !== idx))}
-                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center font-bold"
+                    className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center font-bold cursor-pointer"
                   >
                     ×
                   </button>
@@ -531,9 +531,9 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
           <button
             type="button"
             onClick={onCancel}
-            className="px-5 py-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold transition"
+            className="px-5 py-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-xs font-bold transition cursor-pointer"
           >
-            Cancel
+            {t('Cancel', 'Cancel')}
           </button>
 
           <button
@@ -546,7 +546,7 @@ export const NewRequestPage: React.FC<NewRequestPageProps> = ({ onSuccess, onCan
             ) : (
               <Zap className="w-4 h-4" />
             )}
-            Submit Service Request
+            {t('Book Service', 'Submit Service Request')}
           </button>
         </div>
       </form>

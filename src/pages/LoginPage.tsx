@@ -3,6 +3,7 @@ import { AdminLoginPage } from './auth/AdminLoginPage.tsx';
 import { CustomerLoginPage } from './auth/CustomerLoginPage.tsx';
 import { WorkerLoginPage } from './auth/WorkerLoginPage.tsx';
 import { Shield, User, Wrench } from 'lucide-react';
+import { useI18n } from '../lib/i18n.tsx';
 
 interface LoginPageProps {
   initialRole?: 'admin' | 'customer' | 'worker';
@@ -15,6 +16,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onNavigate,
   onLoginSuccess,
 }) => {
+  const { t } = useI18n();
   const [selectedRole, setSelectedRole] = useState<'admin' | 'customer' | 'worker'>(initialRole);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }`}
           >
             <Shield className="w-3.5 h-3.5" />
-            <span>Admin</span>
+            <span>{t('Admin Sign In', 'Admin')}</span>
           </button>
 
           <button
@@ -57,7 +59,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }`}
           >
             <User className="w-3.5 h-3.5" />
-            <span>Customer</span>
+            <span>{t('Customer Sign In', 'Customer')}</span>
           </button>
 
           <button
@@ -73,7 +75,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             }`}
           >
             <Wrench className="w-3.5 h-3.5" />
-            <span>Worker</span>
+            <span>{t('Worker Sign In', 'Worker')}</span>
           </button>
         </div>
       </div>

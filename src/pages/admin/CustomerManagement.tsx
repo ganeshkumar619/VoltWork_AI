@@ -24,10 +24,12 @@ import { StatusBadge } from '../../components/StatusBadge.tsx';
 import { PermanentDeleteModal } from '../../components/PermanentDeleteModal.tsx';
 import { useToast } from '../../components/ToastNotification.tsx';
 import { useAuth } from '../../lib/auth.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { CustomerProfile, Job, ServiceHistoryItem } from '../../types/index.ts';
 
 export const CustomerManagement: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
   const { toast } = useToast();
   const [customers, setCustomers] = useState<CustomerProfile[]>([]);
@@ -51,7 +53,7 @@ export const CustomerManagement: React.FC = () => {
       setCustomers(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load customers:', err);
-      toast.error('Failed to load customers directory');
+      toast.error(t('operation_failed', 'Failed to load customers directory'));
     } finally {
       setLoading(false);
     }
@@ -69,7 +71,7 @@ export const CustomerManagement: React.FC = () => {
       setCustomerJobs(data.jobs || []);
     } catch (err) {
       console.error('Failed to load customer history:', err);
-      toast.error('Failed to load customer service history');
+      toast.error(t('operation_failed', 'Failed to load customer service history'));
     } finally {
       setHistoryLoading(false);
     }
@@ -81,11 +83,11 @@ export const CustomerManagement: React.FC = () => {
       await apiRequest(`/api/customers/${customerToDelete.id}`, {
         method: 'DELETE',
       });
-      toast.success(`Customer ${customerToDelete.name} permanently deleted`);
+      toast.success(`${t('Customer', 'Customer')} ${customerToDelete.name} ${t('Success', 'permanently deleted')}`);
       setCustomerToDelete(null);
       fetchCustomers();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete customer');
+      toast.error(err.message || t('operation_failed', 'Failed to delete customer'));
     }
   };
 
@@ -95,14 +97,14 @@ export const CustomerManagement: React.FC = () => {
       await apiRequest(`/api/history/${jobToDelete.id}`, {
         method: 'DELETE',
       });
-      toast.success('history permanently deleted');
+      toast.success(t('operation_successful', 'history permanently deleted'));
       setJobToDelete(null);
       if (selectedCustomer) {
         openHistoryModal(selectedCustomer);
       }
       fetchCustomers();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete history record');
+      toast.error(err.message || t('operation_failed', 'Failed to delete history record'));
     }
   };
 
@@ -112,14 +114,14 @@ export const CustomerManagement: React.FC = () => {
       await apiRequest(`/api/customers/${deletingAllCustomerHistory.id}/history`, {
         method: 'DELETE',
       });
-      toast.success(`history permanently deleted`);
+      toast.success(t('operation_successful', 'history permanently deleted'));
       setDeletingAllCustomerHistory(null);
       if (selectedCustomer) {
         openHistoryModal(selectedCustomer);
       }
       fetchCustomers();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to delete customer history');
+      toast.error(err.message || t('operation_failed', 'Failed to delete customer history'));
     }
   };
 
@@ -140,10 +142,10 @@ export const CustomerManagement: React.FC = () => {
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
             <Users className="w-7 h-7 text-cyan-400" />
-            Customer Directory
+            {t('Customer Directory', 'Customer Directory')}
           </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Real-time client CRM, complete repair history, address details, and lifetime spending
+            {t('Real-time client CRM, complete repair history, address details, and lifetime spending', 'Real-time client CRM, complete repair history, address details, and lifetime spending')}
           </p>
         </div>
 
@@ -153,7 +155,7 @@ export const CustomerManagement: React.FC = () => {
             onClick={fetchCustomers}
             disabled={loading}
             className="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white transition disabled:opacity-50"
-            title="Refresh customers"
+            title={t('refresh', 'Refresh customers')}
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </button>
@@ -167,7 +169,7 @@ export const CustomerManagement: React.FC = () => {
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search by customer name, phone number, email address..."
+          placeholder={t('Search Customers', 'Search by customer name, phone number, email address...')}
           className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500"
         />
       </div>
@@ -178,19 +180,19 @@ export const CustomerManagement: React.FC = () => {
           <table className="w-full text-xs text-left border-collapse">
             <thead>
               <tr className="border-b border-zinc-800 bg-zinc-950/60 text-zinc-400 font-medium">
-                <th className="py-3.5 px-4">Customer</th>
-                <th className="py-3.5 px-4">Contact Info</th>
-                <th className="py-3.5 px-4">Location</th>
-                <th className="py-3.5 px-4 text-center">Lifetime Spent</th>
-                <th className="py-3.5 px-4 text-center">Repairs History</th>
-                {isAdmin && <th className="py-3.5 px-4 text-right">Actions</th>}
+                <th className="py-3.5 px-4">{t('Customer', 'Customer')}</th>
+                <th className="py-3.5 px-4">{t('Phone', 'Contact Info')}</th>
+                <th className="py-3.5 px-4">{t('Address', 'Location')}</th>
+                <th className="py-3.5 px-4 text-center">{t('Lifetime Spend', 'Lifetime Spent')}</th>
+                <th className="py-3.5 px-4 text-center">{t('Service History & Invoices', 'Repairs History')}</th>
+                {isAdmin && <th className="py-3.5 px-4 text-right">{t('Actions', 'Actions')}</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800/50">
               {filtered.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 6 : 5} className="py-12 text-center text-zinc-500">
-                    No customers found matching search query.
+                    {t('No Customers Yet', 'No customers found matching search query.')}
                   </td>
                 </tr>
               ) : (
@@ -207,7 +209,7 @@ export const CustomerManagement: React.FC = () => {
                           </div>
                           <div>
                             <div className="font-bold text-white text-sm">{c.name}</div>
-                            <div className="text-[11px] text-zinc-400 font-mono">ID: {c.id}</div>
+                            <div className="text-[11px] text-zinc-400 font-mono">{t('Customer ID', 'ID')}: {c.id}</div>
                           </div>
                         </div>
                       </td>
@@ -238,7 +240,7 @@ export const CustomerManagement: React.FC = () => {
                           className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-cyan-500/20 hover:text-cyan-300 text-zinc-300 font-semibold transition flex items-center gap-1.5 mx-auto text-[11px]"
                         >
                           <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                          <span>History ({c.totalJobsCount || 0})</span>
+                          <span>{t('Service History', 'History')} ({c.totalJobsCount || 0})</span>
                         </button>
                       </td>
 
@@ -248,10 +250,10 @@ export const CustomerManagement: React.FC = () => {
                             type="button"
                             onClick={() => setCustomerToDelete(c)}
                             className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 transition flex items-center gap-1.5 font-bold shadow-sm active:scale-95 group text-[11px] ml-auto"
-                            title="Permanently delete"
+                            title={t('Delete Customer', 'Permanently delete')}
                           >
                             <Trash2 className="w-3.5 h-3.5 text-rose-400 group-hover:text-white" />
-                            <span>Delete</span>
+                            <span>{t('Delete', 'Delete')}</span>
                           </button>
                         </td>
                       )}
@@ -279,12 +281,12 @@ export const CustomerManagement: React.FC = () => {
               <div>
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
                   <Clock className="w-5 h-5 text-cyan-400" />
-                  Service History — {selectedCustomer.name}
+                  {t('Service History', 'Service History')} — {selectedCustomer.name}
                 </h3>
                 <p className="text-xs text-zinc-400 mt-1">
-                  Mobile: <span className="font-mono text-cyan-400">{selectedCustomer.phone}</span>
+                  {t('Phone', 'Mobile')}: <span className="font-mono text-cyan-400">{selectedCustomer.phone}</span>
                 </p>
-                <p className="text-[11px] text-zinc-500 mt-0.5">Address: {selectedCustomer.address || '—'}</p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">{t('Address', 'Address')}: {selectedCustomer.address || '—'}</p>
               </div>
 
               {/* Bulk Delete All History Button for this customer */}
@@ -295,17 +297,17 @@ export const CustomerManagement: React.FC = () => {
                   className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-600 border border-rose-500/30 text-rose-300 hover:text-white font-bold transition flex items-center gap-1.5 text-xs shadow-sm active:scale-95"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  Delete All History
+                  {t('Delete All History', 'Delete All History')}
                 </button>
               )}
             </div>
 
             <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
               {historyLoading ? (
-                <div className="py-12 text-center text-xs text-zinc-400">Loading history records...</div>
+                <div className="py-12 text-center text-xs text-zinc-400">{t('Loading...', 'Loading history records...')}</div>
               ) : customerJobs.length === 0 ? (
                 <div className="py-12 text-center text-xs text-zinc-500 rounded-2xl bg-zinc-950/60 border border-zinc-800">
-                  No service records registered for this customer.
+                  {t('No service history for this customer', 'No service records registered for this customer.')}
                 </div>
               ) : (
                 customerJobs.map((job) => {
@@ -328,7 +330,7 @@ export const CustomerManagement: React.FC = () => {
                               type="button"
                               onClick={() => setJobToDelete(job)}
                               className="p-1.5 rounded-lg bg-zinc-900 hover:bg-rose-600 text-zinc-400 hover:text-white transition"
-                              title="Permanently delete"
+                              title={t('Delete Job', 'Permanently delete')}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -337,20 +339,20 @@ export const CustomerManagement: React.FC = () => {
                       </div>
 
                       <div>
-                        <h4 className="font-semibold text-white text-sm">{job.category}</h4>
+                        <h4 className="font-semibold text-white text-sm">{t(job.category, job.category)}</h4>
                         <p className="text-zinc-300 mt-1">"{job.problemDescription || job.description}"</p>
                       </div>
 
                       {job.workerNotes && (
                         <div className="p-2.5 rounded-lg bg-zinc-900 border border-zinc-800/80 text-zinc-300">
-                          <span className="text-zinc-500 block text-[10px] mb-0.5">Technician Solution:</span>
+                          <span className="text-zinc-500 block text-[10px] mb-0.5">{t('Work Details', 'Technician Solution')}:</span>
                           {job.workerNotes}
                         </div>
                       )}
 
                       <div className="flex items-center justify-between pt-2 border-t border-zinc-800/80 text-[11px]">
                         <span className="text-zinc-400">
-                          Technician: <strong className="text-zinc-200">{job.assignedWorkerName || '—'}</strong>
+                          {t('Assigned Worker', 'Technician')}: <strong className="text-zinc-200">{job.assignedWorkerName || '—'}</strong>
                         </span>
                         <span className="font-mono font-bold text-emerald-400 text-sm">
                           {formatCurrency(job.finalAmount || 0)}
@@ -376,20 +378,20 @@ export const CustomerManagement: React.FC = () => {
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Customer Name:</span>
+                <span className="text-zinc-400">{t('Customer Name', 'Customer Name')}:</span>
                 <span className="font-bold text-white">{customerToDelete.name}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Phone Number:</span>
+                <span className="text-zinc-400">{t('Phone', 'Phone Number')}:</span>
                 <span className="font-mono text-cyan-400">{customerToDelete.phone}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Total Lifetime Spent:</span>
+                <span className="text-zinc-400">{t('Lifetime Spend', 'Total Lifetime Spent')}:</span>
                 <span className="font-mono font-bold text-emerald-400">{formatCurrency(customerToDelete.totalSpent || 0)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Service Jobs History:</span>
-                <span className="font-bold text-zinc-200">{customerToDelete.totalJobsCount || 0} repairs</span>
+                <span className="text-zinc-400">{t('Total Jobs', 'Service Jobs History')}:</span>
+                <span className="font-bold text-zinc-200">{customerToDelete.totalJobsCount || 0} {t('jobs', 'repairs')}</span>
               </div>
             </div>
           }
@@ -407,19 +409,19 @@ export const CustomerManagement: React.FC = () => {
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Job ID:</span>
+                <span className="text-zinc-400">{t('Job ID', 'Job ID')}:</span>
                 <span className="font-mono font-bold text-cyan-400">{jobToDelete.id}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Category:</span>
-                <span className="text-white font-semibold">{jobToDelete.category}</span>
+                <span className="text-zinc-400">{t('Category', 'Category')}:</span>
+                <span className="text-white font-semibold">{t(jobToDelete.category, jobToDelete.category)}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Customer:</span>
+                <span className="text-zinc-400">{t('Customer', 'Customer')}:</span>
                 <span className="text-zinc-200">{jobToDelete.customerName}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Final Amount:</span>
+                <span className="text-zinc-400">{t('Amount', 'Final Amount')}:</span>
                 <span className="font-mono font-bold text-emerald-400">{formatCurrency(jobToDelete.finalAmount || 0)}</span>
               </div>
             </div>
@@ -438,16 +440,16 @@ export const CustomerManagement: React.FC = () => {
           itemDetails={
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Customer:</span>
+                <span className="text-zinc-400">{t('Customer', 'Customer')}:</span>
                 <span className="font-bold text-white">{deletingAllCustomerHistory.name}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Total Records to Delete:</span>
-                <span className="font-bold text-rose-400">{customerJobs.length} records</span>
+                <span className="text-zinc-400">{t('Total', 'Total Records to Delete')}:</span>
+                <span className="font-bold text-rose-400">{customerJobs.length} {t('jobs', 'records')}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-zinc-400">Scope:</span>
-                <span className="text-zinc-300">All historical repair tickets for this customer</span>
+                <span className="text-zinc-400">{t('Details', 'Scope')}:</span>
+                <span className="text-zinc-300">{t('No service history for this customer', 'All historical repair tickets for this customer')}</span>
               </div>
             </div>
           }
@@ -456,3 +458,4 @@ export const CustomerManagement: React.FC = () => {
     </div>
   );
 };
+

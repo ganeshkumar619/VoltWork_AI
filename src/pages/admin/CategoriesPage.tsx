@@ -3,10 +3,12 @@ import { Tag, Plus, Edit2, Trash2, Zap, X, Wrench, DollarSign } from 'lucide-rea
 import { apiRequest } from '../../lib/api.ts';
 import { formatCurrency } from '../../lib/formatters.ts';
 import { useAuth } from '../../lib/auth.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { ServiceCategory } from '../../types/index.ts';
 
 export const CategoriesPage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useI18n();
   const isAdmin = user?.role === 'admin' || user?.role === 'ADMIN';
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,18 +58,18 @@ export const CategoriesPage: React.FC = () => {
         iconName: 'Zap',
       });
     } catch (err: any) {
-      alert(err.message || 'Failed to save category');
+      alert(err.message || t('operation_failed', 'Failed to save category'));
     }
   };
 
   const handleDelete = async (id: string) => {
     if (!isAdmin) return;
-    if (!confirm('Are you sure you want to delete this service category?')) return;
+    if (!confirm(t('confirm_delete', 'Are you sure you want to delete this service category?'))) return;
     try {
       await apiRequest(`/api/categories/${id}`, { method: 'DELETE' });
       fetchCategories();
     } catch (err: any) {
-      alert(err.message || 'Failed to delete category');
+      alert(err.message || t('operation_failed', 'Failed to delete category'));
     }
   };
 
@@ -75,9 +77,12 @@ export const CategoriesPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-white">Electrical Service Categories</h1>
+          <h1 className="text-2xl font-black text-white flex items-center gap-2.5">
+            <Tag className="w-7 h-7 text-cyan-400" />
+            {t('Service Categories', 'Electrical Service Categories')}
+          </h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Manage supported service catalogs and baseline reference rates
+            {t('Manage supported service catalogs and baseline reference rates', 'Manage supported service catalogs and baseline reference rates')}
           </p>
         </div>
 
@@ -87,7 +92,7 @@ export const CategoriesPage: React.FC = () => {
             className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition flex items-center gap-2"
           >
             <Plus className="w-4 h-4" />
-            Add Custom Category
+            {t('Add Category', 'Add Custom Category')}
           </button>
         )}
       </div>
@@ -108,19 +113,19 @@ export const CategoriesPage: React.FC = () => {
                   <button
                     onClick={() => handleDelete(cat.id)}
                     className="p-1 text-zinc-500 hover:text-rose-400 transition"
-                    title="Delete"
+                    title={t('delete', 'Delete')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                 )}
               </div>
 
-              <h3 className="text-sm font-bold text-white">{cat.name}</h3>
-              {cat.description && <p className="text-xs text-zinc-500 mt-2 leading-relaxed">{cat.description}</p>}
+              <h3 className="text-sm font-bold text-white">{t(cat.name, cat.name)}</h3>
+              {cat.description && <p className="text-xs text-zinc-500 mt-2 leading-relaxed">{t(cat.description, cat.description)}</p>}
             </div>
 
             <div className="mt-4 pt-3 border-t border-zinc-800 flex items-center justify-between text-xs">
-              <span className="text-zinc-500">Skill: {cat.requiredSkill}</span>
+              <span className="text-zinc-500">{t('Skill Level', 'Skill')}: {t(cat.requiredSkill, cat.requiredSkill)}</span>
               <span className="font-mono font-bold text-emerald-400">{formatCurrency(cat.defaultRefPrice)}</span>
             </div>
           </div>
@@ -138,12 +143,12 @@ export const CategoriesPage: React.FC = () => {
               <X className="w-5 h-5" />
             </button>
 
-            <h2 className="text-lg font-bold text-white mb-1">Add Electrical Category</h2>
-            <p className="text-xs text-zinc-400 mb-4">Add a custom electrical repair offering to the portal</p>
+            <h2 className="text-lg font-bold text-white mb-1">{t('Add Category', 'Add Electrical Category')}</h2>
+            <p className="text-xs text-zinc-400 mb-4">{t('Add a custom electrical repair offering to the portal', 'Add a custom electrical repair offering to the portal')}</p>
 
             <form onSubmit={handleAddCategory} className="space-y-3 text-xs">
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Category Name</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Category Name', 'Category Name')}</label>
                 <input
                   type="text"
                   required
@@ -155,7 +160,7 @@ export const CategoriesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Required Skillset</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Required Skillset', 'Required Skillset')}</label>
                 <input
                   type="text"
                   required
@@ -167,7 +172,7 @@ export const CategoriesPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-zinc-300 font-semibold mb-1">Baseline Reference Charge (₹)</label>
+                <label className="block text-zinc-300 font-semibold mb-1">{t('Base Rate', 'Baseline Reference Charge (₹)')}</label>
                 <input
                   type="number"
                   value={formData.defaultRefPrice}
@@ -182,13 +187,13 @@ export const CategoriesPage: React.FC = () => {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 font-semibold"
                 >
-                  Cancel
+                  {t('Cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold"
                 >
-                  Save Category
+                  {t('Save Category', 'Save Category')}
                 </button>
               </div>
             </form>
@@ -198,3 +203,4 @@ export const CategoriesPage: React.FC = () => {
     </div>
   );
 };
+

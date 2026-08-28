@@ -18,6 +18,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../lib/auth.tsx';
+import { useI18n } from '../../lib/i18n.tsx';
 import { apiRequest } from '../../lib/api.ts';
 import { GoogleAccountPickerModal } from '../../components/GoogleAccountPickerModal.tsx';
 
@@ -31,6 +32,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
   onLoginSuccess,
 }) => {
   const { login, loginWithGoogle, forgotPassword } = useAuth();
+  const { t } = useI18n();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -199,7 +201,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
           aria-label="Back to Home"
         >
           <ArrowLeft className="w-4 h-4 text-blue-400 group-hover:-translate-x-1 transition-transform" />
-          <span>Back</span>
+          <span>{t('Back', 'Back')}</span>
         </button>
       </div>
 
@@ -216,7 +218,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
         <div className="text-center mb-6">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 text-[10px] font-bold uppercase tracking-wider mb-3 shadow-[0_0_12px_rgba(59,130,246,0.2)]">
             <User className="w-3.5 h-3.5" />
-            <span>Customer Portal</span>
+            <span>{t('Customer Portal', 'Customer Portal')}</span>
           </div>
 
           <div className="relative inline-flex items-center justify-center mb-3">
@@ -226,10 +228,10 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
           </div>
 
           <h2 className="text-2xl font-black text-white tracking-tight">
-            Customer Sign In
+            {t('Customer Sign In', 'Customer Sign In')}
           </h2>
           <p className="text-xs text-slate-400 mt-1 font-medium">
-            Book certified electricians, track live arrivals & pay bills securely
+            {t('Book certified electricians, track live arrivals & pay bills securely', 'Book certified electricians, track live arrivals & pay bills securely')}
           </p>
         </div>
 
@@ -271,7 +273,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                     d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                   />
                 </svg>
-                <span className="tracking-wide">Continue with Google</span>
+                <span className="tracking-wide">{t('Continue with Google', 'Continue with Google')}</span>
               </>
             )}
           </button>
@@ -279,7 +281,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
           <div className="relative flex items-center justify-center my-4">
             <div className="w-full border-t border-white/10" />
             <span className="absolute px-3 bg-[#090e1a] text-[10px] font-mono uppercase tracking-widest text-slate-500">
-              OR EMAIL LOGIN
+              {t('OR', 'OR')}
             </span>
           </div>
 
@@ -287,7 +289,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                Your Email Address
+                {t('Email Address', 'Email Address')}
               </label>
               <div className="relative group">
                 <Mail className="w-4 h-4 text-slate-500 group-focus-within:text-blue-400 absolute left-3.5 top-3 transition-colors" />
@@ -305,7 +307,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-300">
-                  Password
+                  {t('Password', 'Password')}
                 </label>
                 <button
                   type="button"
@@ -315,7 +317,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                   }}
                   className="text-[11px] text-blue-400 hover:text-blue-300 font-semibold hover:underline transition cursor-pointer"
                 >
-                  Forgot Password?
+                  {t('Forgot Password?', 'Forgot Password?')}
                 </button>
               </div>
 
@@ -349,7 +351,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                 <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>Sign In as Customer</span>
+                  <span>{t('Customer Sign In', 'Sign In as Customer')}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
@@ -359,14 +361,14 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
 
         {/* Create Customer Account Option */}
         <div className="mt-5 pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
-          <span>New Customer?</span>
+          <span>{t("Don't have an account?", "New Customer?")}</span>
           <button
             type="button"
             onClick={() => onNavigate('register')}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-300 font-bold tracking-tight transition cursor-pointer"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            Create Customer Account
+            {t('Create Account', 'Create Customer Account')}
           </button>
         </div>
 
@@ -378,7 +380,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
             className="hover:text-cyan-300 transition flex items-center gap-1 cursor-pointer"
           >
             <Shield className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Admin Login</span>
+            <span>{t('Admin Sign In', 'Admin Login')}</span>
           </button>
 
           <span className="text-slate-600">•</span>
@@ -389,7 +391,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
             className="hover:text-purple-300 transition flex items-center gap-1 cursor-pointer"
           >
             <Wrench className="w-3.5 h-3.5 text-purple-400" />
-            <span>Worker Login</span>
+            <span>{t('Worker Sign In', 'Worker Login')}</span>
           </button>
         </div>
       </div>
@@ -410,8 +412,8 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                 <KeyRound className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-base font-extrabold text-white">Reset Customer Password</h3>
-                <p className="text-[11px] text-slate-400">VoltWork AI Account Security</p>
+                <h3 className="text-base font-extrabold text-white">{t('Reset Customer Password', 'Reset Customer Password')}</h3>
+                <p className="text-[11px] text-slate-400">{t('VoltWork AI Account Security', 'VoltWork AI Account Security')}</p>
               </div>
             </div>
 
@@ -425,11 +427,11 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
             {forgotStep === 'verify' && (
               <form onSubmit={handleVerifyEmail} className="space-y-4">
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Enter your registered customer email address to receive password reset instructions.
+                  {t('Enter your registered customer email address to receive password reset instructions.', 'Enter your registered customer email address to receive password reset instructions.')}
                 </p>
                 <div>
                   <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                    Customer Email
+                    {t('Customer Email', 'Customer Email')}
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
@@ -450,7 +452,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                     onClick={closeForgotModal}
                     className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition"
                   >
-                    Cancel
+                    {t('Cancel', 'Cancel')}
                   </button>
                   <button
                     type="submit"
@@ -461,7 +463,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                       <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
                     ) : (
                       <>
-                        <span>Verify Email</span>
+                        <span>{t('Verify Email', 'Verify Email')}</span>
                         <ArrowRight className="w-4 h-4" />
                       </>
                     )}
@@ -474,12 +476,12 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
               <form onSubmit={handleResetPassword} className="space-y-3.5">
                 <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                  <span>Account confirmed for <strong>{verifiedUserName}</strong> ({forgotEmail})</span>
+                  <span>{t('Account confirmed for', 'Account confirmed for')} <strong>{verifiedUserName}</strong> ({forgotEmail})</span>
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                    New Password
+                    {t('New Password', 'New Password')}
                   </label>
                   <input
                     type="password"
@@ -493,7 +495,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                    Confirm Password
+                    {t('Confirm Password', 'Confirm Password')}
                   </label>
                   <input
                     type="password"
@@ -511,7 +513,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                     onClick={() => setForgotStep('verify')}
                     className="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition"
                   >
-                    Back
+                    {t('Back', 'Back')}
                   </button>
                   <button
                     type="submit"
@@ -521,7 +523,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                     {forgotLoading ? (
                       <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
                     ) : (
-                      'Save Password'
+                      t('Save Password', 'Save Password')
                     )}
                   </button>
                 </div>
@@ -534,7 +536,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div>
-                  <h4 className="text-base font-bold text-white">Password Updated!</h4>
+                  <h4 className="text-base font-bold text-white">{t('Password Updated!', 'Password Updated!')}</h4>
                   <p className="text-xs text-slate-300 mt-1">{forgotSuccessMsg}</p>
                 </div>
                 <button
@@ -542,7 +544,7 @@ export const CustomerLoginPage: React.FC<CustomerLoginPageProps> = ({
                   onClick={closeForgotModal}
                   className="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-slate-950 text-xs font-black uppercase tracking-wider shadow-[0_0_15px_rgba(59,130,246,0.4)] transition"
                 >
-                  Proceed to Customer Sign In
+                  {t('Proceed to Customer Sign In', 'Proceed to Customer Sign In')}
                 </button>
               </div>
             )}

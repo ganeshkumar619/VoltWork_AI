@@ -75,7 +75,7 @@ export const JobTimeline: React.FC<JobTimelineProps> = ({ currentStatus, history
                   isCurrent ? 'text-cyan-300 font-semibold' : isPassed ? 'text-zinc-200' : 'text-zinc-500'
                 }`}
               >
-                {stage.label}
+                {t(stage.key, stage.label)}
               </p>
 
               {historyEntry && (
@@ -115,7 +115,7 @@ export const JobTimeline: React.FC<JobTimelineProps> = ({ currentStatus, history
                     isCurrent ? 'text-cyan-300 font-semibold' : isPassed ? 'text-zinc-200' : 'text-zinc-500'
                   }`}
                 >
-                  {stage.label}
+                  {t(stage.key, stage.label)}
                 </span>
                 {historyEntry && (
                   <span className="text-xs text-zinc-500">

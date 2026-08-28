@@ -27,7 +27,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
         className={`inline-flex items-center gap-1.5 font-bold uppercase tracking-wider rounded-full border backdrop-blur-xs whitespace-nowrap shrink-0 bg-green-500/20 text-green-500 border-green-500/40 shadow-[0_0_10px_rgba(34,197,94,0.2)] ${sizeClasses}`}
       >
         <CheckCircle2 className="w-3.5 h-3.5 text-green-500 shrink-0" />
-        <span className="text-green-500 font-bold">PAID ✓</span>
+        <span className="text-green-500 font-bold">{t('status_PAID', 'PAID ✓')}</span>
       </span>
     );
   }

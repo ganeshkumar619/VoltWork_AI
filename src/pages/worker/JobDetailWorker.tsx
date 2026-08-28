@@ -20,6 +20,7 @@ import { StatusBadge, PriorityBadge } from '../../components/StatusBadge.tsx';
 import { JobTimeline } from '../../components/JobTimeline.tsx';
 import { AIAnalysisCard } from '../../components/AIAnalysisCard.tsx';
 import { formatCurrency, formatDateTime } from '../../lib/formatters.ts';
+import { useI18n } from '../../lib/i18n.tsx';
 import type { Job, JobMaterial } from '../../types/index.ts';
 
 interface JobDetailWorkerProps {
@@ -28,6 +29,7 @@ interface JobDetailWorkerProps {
 }
 
 export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack }) => {
+  const { t } = useI18n();
   const [job, setJob] = useState<Job | null>(null);
   const [materials, setMaterials] = useState<JobMaterial[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +76,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
 
   // Stage transition with live GPS location capture
   const handleTransition = async (status: string) => {
-    setLocStatus('Updating status...');
+    setLocStatus(t('Updating status...', 'Updating status...'));
     let latitude: number | undefined;
     let longitude: number | undefined;
 
@@ -85,7 +87,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
         });
         latitude = Number(pos.coords.latitude.toFixed(6));
         longitude = Number(pos.coords.longitude.toFixed(6));
-        setLocStatus(`GPS shared: ${latitude}, ${longitude}`);
+        setLocStatus(`${t('Location Shared', 'Location Shared')}: ${latitude}, ${longitude}`);
       } catch (err) {
         console.warn('Geolocation not available for worker transition:', err);
       }
@@ -100,10 +102,10 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
           longitude,
         }),
       });
-      setLocStatus('Status updated ✓');
+      setLocStatus(t('Status updated ✓', 'Status updated ✓'));
       fetchJob();
     } catch (err: any) {
-      alert(err.message || 'Transition failed');
+      alert(err.message || t('Status transition failed', 'Status transition failed'));
       setLocStatus('');
     }
   };
@@ -137,7 +139,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
   const handleSubmitWork = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!workerNotes.trim()) {
-      alert('Please describe what electrical repair was performed.');
+      alert(t('Please describe what electrical repair was performed.', 'Please describe what electrical repair was performed.'));
       return;
     }
 
@@ -158,7 +160,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
       setSubmitSuccess(true);
       fetchJob();
     } catch (err: any) {
-      alert(err.message || 'Submission failed');
+      alert(err.message || t('Operation Failed', 'Operation Failed'));
     } finally {
       setSubmitting(false);
     }
@@ -168,7 +170,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
     return (
       <div className="py-20 text-center text-xs text-zinc-400">
         <span className="w-8 h-8 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin inline-block mb-3" />
-        <p>Loading Job Details...</p>
+        <p>{t('Loading Job Details...', 'Loading Job Details...')}</p>
       </div>
     );
   }
@@ -191,7 +193,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
           className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-300 transition"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Work Orders
+          {t('Back to Work Orders', 'Back to Work Orders')}
         </button>
 
         <div className="flex items-center gap-2">
@@ -204,9 +206,9 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
       <div className="p-6 rounded-3xl bg-zinc-900/90 border border-zinc-800 shadow-xl space-y-4">
         <div>
           <span className="font-mono text-sm font-bold text-cyan-400">{job.id}</span>
-          <h1 className="text-xl font-extrabold text-white mt-0.5">{job.category}</h1>
+          <h1 className="text-xl font-extrabold text-white mt-0.5">{t(job.category, job.category)}</h1>
           <p className="text-xs text-zinc-400 mt-1">
-            Scheduled: {job.preferredSchedule || formatDateTime(job.createdAt)}
+            {t('Preferred Schedule', 'Scheduled')}: {job.preferredSchedule || formatDateTime(job.createdAt)}
           </p>
         </div>
 
@@ -218,19 +220,19 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Phone className="w-4 h-4 text-cyan-400" />
-            Customer Site & Contact
+            {t('Customer Site & Contact', 'Customer Site & Contact')}
           </h3>
           {(job.gpsCaptured || (job.latitude && job.longitude)) && (
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
               <CheckCircle2 className="w-3 h-3" />
-              GPS Captured ✓
+              {t('GPS Captured ✓', 'GPS Captured ✓')}
             </span>
           )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div className="space-y-1">
-            <span className="text-zinc-500">Customer Name:</span>
+            <span className="text-zinc-500">{t('Customer Name', 'Customer Name')}:</span>
             <p className="font-bold text-white text-sm">{job.customerName}</p>
             <p className="text-zinc-200 font-medium mt-1 leading-relaxed">{job.address}</p>
             {job.latitude && job.longitude && (
@@ -246,7 +248,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
               className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 transition"
             >
               <Phone className="w-3.5 h-3.5" />
-              Call Customer ({job.customerPhone})
+              {t('Call Customer', 'Call Customer')} ({job.customerPhone})
             </a>
           </div>
         </div>
@@ -256,10 +258,10 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
       <div className="p-5 rounded-3xl bg-zinc-900/80 border border-zinc-800 space-y-3 text-xs">
         <h3 className="text-sm font-bold text-white flex items-center gap-2">
           <Wrench className="w-4 h-4 text-amber-400" />
-          Fault Details
+          {t('Fault Details', 'Fault Details')}
         </h3>
         <p className="p-3 rounded-2xl bg-zinc-950 border border-zinc-800 text-zinc-300 leading-relaxed">
-          "{job.description || (job as any).problemDescription || 'General electrical fault'}"
+          "{job.description || (job as any).problemDescription || t('General electrical fault', 'General electrical fault')}"
         </p>
 
         {job.aiAnalysis && <AIAnalysisCard analysis={job.aiAnalysis} />}
@@ -270,7 +272,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-bold text-white flex items-center gap-2">
             <Zap className="w-4 h-4 text-cyan-400" />
-            Execution Status Progress (Live Location Enabled)
+            {t('Execution Status Progress (Live Location Enabled)', 'Execution Status Progress (Live Location Enabled)')}
           </h3>
           {locStatus && <span className="text-[11px] text-cyan-400 font-mono">{locStatus}</span>}
         </div>
@@ -285,7 +287,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
-            1. Accept Job
+            1. {t('Accept', 'Accept')}
           </button>
 
           <button
@@ -297,7 +299,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
-            2. On The Way 📍
+            2. {t('On The Way', 'On The Way')} 📍
           </button>
 
           <button
@@ -309,7 +311,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
-            3. Reached Site
+            3. {t('Reached Site', 'Reached Site')}
           </button>
 
           <button
@@ -321,7 +323,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                 : 'bg-zinc-950 text-zinc-600 border border-zinc-800/80'
             }`}
           >
-            4. Start Work
+            4. {t('Start Work', 'Start Work')}
           </button>
         </div>
       </div>
@@ -330,16 +332,19 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
       <div className="p-6 rounded-3xl bg-zinc-900/90 border border-zinc-800 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-base font-extrabold text-white">Technician Field Execution & Materials</h3>
+            <h3 className="text-base font-extrabold text-white">{t('Technician Field Execution & Materials', 'Technician Field Execution & Materials')}</h3>
             <p className="text-xs text-zinc-400">
-              Submit your repair notes & materials used. Master Electrician / Admin will verify and set final customer bill.
+              {t(
+                'Submit your repair notes & materials used. Master Electrician / Admin will verify and set final customer bill.',
+                'Submit your repair notes & materials used. Master Electrician / Admin will verify and set final customer bill.'
+              )}
             </p>
           </div>
 
           {isSubmittedForAdmin && (
             <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              Submitted for Admin Verification
+              {t('Submitted for Admin Verification', 'Submitted for Admin Verification')}
             </span>
           )}
         </div>
@@ -347,14 +352,17 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
         {submitSuccess && (
           <div className="p-3.5 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4" />
-            Field report and spare materials submitted to Admin successfully!
+            {t(
+              'Field report and spare materials submitted to Admin successfully!',
+              'Field report and spare materials submitted to Admin successfully!'
+            )}
           </div>
         )}
 
         <form onSubmit={handleSubmitWork} className="space-y-4 text-xs">
           <div>
             <label className="block font-semibold text-zinc-300 mb-1">
-              Work Performed & Solution Notes
+              {t('Work Performed & Solution Notes', 'Work Performed & Solution Notes')}
             </label>
             <textarea
               rows={3}
@@ -362,7 +370,10 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
               disabled={isSubmittedForAdmin}
               value={workerNotes}
               onChange={(e) => setWorkerNotes(e.target.value)}
-              placeholder="e.g. Diagnosed worn capacitor on ceiling fan. Replaced with new 2.5mfd capacitor. Re-greased bearings. Fan now running smoothly."
+              placeholder={t(
+                'e.g. Diagnosed worn capacitor on ceiling fan. Replaced with new 2.5mfd capacitor. Re-greased bearings. Fan now running smoothly.',
+                'e.g. Diagnosed worn capacitor on ceiling fan. Replaced with new 2.5mfd capacitor. Re-greased bearings. Fan now running smoothly.'
+              )}
               className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-white placeholder-zinc-500 focus:outline-none focus:border-cyan-500 resize-none"
             />
           </div>
@@ -370,7 +381,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
           {/* Dynamic Materials Builder */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="font-semibold text-zinc-300">Materials / Spares Used</label>
+              <label className="font-semibold text-zinc-300">{t('Materials / Spares Used', 'Materials / Spares Used')}</label>
               {!isSubmittedForAdmin && (
                 <button
                   type="button"
@@ -378,7 +389,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                   className="text-cyan-400 hover:text-cyan-300 font-semibold flex items-center gap-1 text-[11px]"
                 >
                   <Plus className="w-3 h-3" />
-                  + Add Spare Part
+                  {t('+ Add Spare Part', '+ Add Spare Part')}
                 </button>
               )}
             </div>
@@ -391,7 +402,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                     disabled={isSubmittedForAdmin}
                     value={item.materialName}
                     onChange={(e) => handleMaterialChange(idx, 'materialName', e.target.value)}
-                    placeholder="Material name (e.g. 2.5mfd Capacitor)"
+                    placeholder={t('Material name (e.g. 2.5mfd Capacitor)', 'Material name (e.g. 2.5mfd Capacitor)')}
                     className="flex-1 px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white focus:outline-none focus:border-cyan-500"
                   />
 
@@ -400,7 +411,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                     disabled={isSubmittedForAdmin}
                     value={item.quantity}
                     onChange={(e) => handleMaterialChange(idx, 'quantity', Number(e.target.value))}
-                    placeholder="Qty"
+                    placeholder={t('Qty', 'Qty')}
                     className="w-16 px-2 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-center focus:outline-none focus:border-cyan-500 font-mono"
                   />
 
@@ -409,7 +420,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                     disabled={isSubmittedForAdmin}
                     value={item.unitPrice}
                     onChange={(e) => handleMaterialChange(idx, 'unitPrice', Number(e.target.value))}
-                    placeholder="₹ Unit"
+                    placeholder={t('₹ Unit', '₹ Unit')}
                     className="w-24 px-2 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white font-mono focus:outline-none focus:border-cyan-500"
                   />
 
@@ -429,7 +440,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             <div>
-              <label className="block font-semibold text-zinc-300 mb-1">Labour Charge (₹)</label>
+              <label className="block font-semibold text-zinc-300 mb-1">{t('Labour Charge (₹)', 'Labour Charge (₹)')}</label>
               <input
                 type="number"
                 disabled={isSubmittedForAdmin}
@@ -440,7 +451,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
             </div>
 
             <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between">
-              <span className="text-zinc-400">Total Materials + Labour:</span>
+              <span className="text-zinc-400">{t('Total Materials + Labour:', 'Total Materials + Labour:')}</span>
               <span className="font-mono font-bold text-emerald-400 text-base">
                 {formatCurrency(
                   labourCharge +
@@ -453,7 +464,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
           {/* Submission Notice & Action */}
           <div className="pt-3 border-t border-zinc-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-[11px] text-zinc-500">
-              ⚡ Admin will review before generating invoice and customer SMS.
+              {t('⚡ Admin will review before generating invoice and customer SMS.', '⚡ Admin will review before generating invoice and customer SMS.')}
             </span>
 
             {!isSubmittedForAdmin && (
@@ -467,7 +478,7 @@ export const JobDetailWorker: React.FC<JobDetailWorkerProps> = ({ jobId, onBack 
                 ) : (
                   <Send className="w-4 h-4" />
                 )}
-                Submit to Admin for Verification
+                {t('Submit to Admin for Verification', 'Submit to Admin for Verification')}
               </button>
             )}
           </div>

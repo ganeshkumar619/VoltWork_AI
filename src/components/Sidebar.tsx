@@ -91,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="flex-1 overflow-y-auto space-y-1 pr-1">
           <div className="flex items-center justify-between px-3 py-2 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-              {role === 'admin' ? 'Administration' : role === 'worker' ? 'Technician Hub' : 'Client Portal'}
+              {role === 'admin' ? t('admin_dashboard', 'Administration') : role === 'worker' ? t('worker_dashboard', 'Technician Hub') : t('customer_dashboard', 'Client Portal')}
             </span>
             {isOpenMobile && (
               <button onClick={onCloseMobile} className="md:hidden p-1 text-slate-400 hover:text-white">
